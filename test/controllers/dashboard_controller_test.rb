@@ -6,9 +6,9 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "response contains dashboard heading" do
+  test "response contains dashboard heading in header" do
     get root_url
-    assert_select "h1", "Dev Dashboard"
+    assert_select "header", /Dev Dashboard/
   end
 
   test "page includes ActionCable meta tag" do

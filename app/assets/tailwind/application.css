@@ -3,7 +3,7 @@
 @theme {
   /* Surface & border */
   --color-surface-primary: oklch(0.97 0.003 260);    /* page bg */
-  --color-surface-header: oklch(0.20 0.006 285);     /* header bar */
+  --color-surface-header: oklch(0.35 0.01 260);      /* header bar */
   --color-border-subtle: oklch(0.75 0.01 260);       /* table header border */
   --color-border-muted: oklch(0.88 0.005 260);       /* row borders */
 
