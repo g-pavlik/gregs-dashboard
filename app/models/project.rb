@@ -1,4 +1,6 @@
 class Project < ApplicationRecord
+  has_many :work_items, dependent: :destroy
+
   validates :name, presence: true
   validates :path, presence: true
 

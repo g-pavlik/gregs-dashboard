@@ -1,0 +1,86 @@
+class GithubSyncJob < ApplicationJob
+  def perform(project)
+    repo = derive_repo(project)
+    return if repo.blank?
+
+    sync_prs(project, repo)
+    sync_issues(project, repo)
+  end
+
+  private
+
+  def derive_repo(project)
+    path = Shellwords.escape(project.path)
+    url = `git -C #{path} remote get-url origin 2>/dev/null`.strip
+    return nil if url.blank?
+
+    case url
+    when %r{github\.com[:/](.+?)(?:\.git)?$}
+      $1
+    end
+  end
+
+  def sync_prs(project, repo)
+    json = `gh pr list --author @me --state open --limit 10 --json number,title,state,reviewDecision,baseRefName,headRefName,closingIssuesReferences --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    prs = parse_json(json)
+
+    prs.each do |pr|
+      item = project.work_items.find_or_initialize_by(branch_name: pr["headRefName"])
+      item.title ||= pr["title"]
+      item.gh_pr_number = pr["number"]
+      item.gh_pr_state = pr["state"]&.downcase
+      item.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
+      item.gh_pr_base_branch = pr["baseRefName"]
+      link_closing_issues(item, pr["closingIssuesReferences"])
+      item.save!
+    end
+  end
+
+  def sync_issues(project, repo)
+    json = `gh issue list --assignee @me --state open --limit 10 --json number,title,state --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    issues = parse_json(json)
+
+    issues.each do |issue|
+      item = find_item_for_issue(project, issue["number"])
+
+      if item
+        item.gh_issue_number = issue["number"]
+        item.gh_issue_state = issue["state"]&.downcase
+        item.title ||= issue["title"]
+        item.save!
+      else
+        project.work_items.create!(
+          title: issue["title"],
+          gh_issue_number: issue["number"],
+          gh_issue_state: issue["state"]&.downcase
+        )
+      end
+    end
+  end
+
+  def find_item_for_issue(project, issue_number)
+    # Match by existing gh_issue_number
+    item = project.work_items.find_by(gh_issue_number: issue_number)
+    return item if item
+
+    # Match by branch prefix (e.g. "123-foo" → issue #123)
+    project.work_items.where("branch_name LIKE ?", "#{issue_number}-%").first
+  end
+
+  def link_closing_issues(item, closing_refs)
+    return if closing_refs.blank?
+
+    first_issue = closing_refs.first
+    return unless first_issue
+
+    item.gh_issue_number ||= first_issue["number"]
+    item.gh_issue_state ||= first_issue["state"]&.downcase
+  end
+
+  def parse_json(json)
+    return [] if json.blank?
+    JSON.parse(json)
+  rescue JSON::ParserError
+    []
+  end
+end
