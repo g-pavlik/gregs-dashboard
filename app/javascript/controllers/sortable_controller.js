@@ -35,6 +35,24 @@ export default class extends Controller {
     this.#persistOrder()
   }
 
+  moveUp(event) {
+    const row = event.target.closest("tr")
+    const prev = row.previousElementSibling
+    if (prev) {
+      row.parentNode.insertBefore(row, prev)
+      this.#persistOrder()
+    }
+  }
+
+  moveDown(event) {
+    const row = event.target.closest("tr")
+    const next = row.nextElementSibling
+    if (next) {
+      row.parentNode.insertBefore(next, row)
+      this.#persistOrder()
+    }
+  }
+
   #onEnd() {
     this.#persistOrder()
   }

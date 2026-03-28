@@ -3,6 +3,8 @@
     <div class="flex items-center gap-1">
       <span class="cursor-grab">⠿</span>
       <% if local_assigns[:section] == :prioritized %>
+        <button data-action="click->sortable#moveUp" title="Move up" class="text-text-secondary hover:text-text-primary leading-none">↑</button>
+        <button data-action="click->sortable#moveDown" title="Move down" class="text-text-secondary hover:text-text-primary leading-none">↓</button>
         <button data-quick-action data-action="click->sortable#demote" title="Remove from priorities" class="text-text-secondary hover:text-text-primary">×</button>
       <% else %>
         <button data-quick-action data-action="click->sortable#promote" title="Add to priorities" class="text-text-secondary hover:text-text-primary">+</button>

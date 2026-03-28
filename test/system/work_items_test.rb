@@ -51,6 +51,144 @@ class WorkItemsTest < ApplicationSystemTestCase
     SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
 
+  test "prioritized rows have move up/down and demote buttons" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "First", priority_position: 1)
+    project.work_items.create!(title: "Second", priority_position: 2)
+    project.work_items.create!(title: "Third", priority_position: 3)
+
+    visit root_url
+
+    within "[data-testid='prioritized-list']" do
+      assert_selector "button[data-action='click->sortable#moveUp']", count: 3
+      assert_selector "button[data-action='click->sortable#moveDown']", count: 3
+      assert_selector "button[data-action='click->sortable#demote']", count: 3
+    end
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "unprioritized rows have promote button but no move up/down" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "Unranked One")
+    project.work_items.create!(title: "Unranked Two")
+
+    visit root_url
+
+    within "[data-testid='unprioritized-list']" do
+      assert_selector "button[data-action='click->sortable#promote']", count: 2
+      assert_no_selector "button[data-action='click->sortable#moveUp']"
+      assert_no_selector "button[data-action='click->sortable#moveDown']"
+    end
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "move down reorders prioritized items" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "Alpha", priority_position: 1)
+    project.work_items.create!(title: "Beta", priority_position: 2)
+
+    visit root_url
+
+    within "[data-testid='prioritized-list']" do
+      rows = all("[data-testid='work-item-row']")
+      assert_equal "Alpha", rows[0].text.split("\n").find { |t| t.match?(/Alpha|Beta/) }
+
+      # Click move-down on the first row
+      rows[0].find("button[data-action='click->sortable#moveDown']").click
+
+      rows = all("[data-testid='work-item-row']")
+      assert_equal "Beta", rows[0].text.split("\n").find { |t| t.match?(/Alpha|Beta/) }
+      assert_equal "Alpha", rows[1].text.split("\n").find { |t| t.match?(/Alpha|Beta/) }
+    end
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "move up reorders prioritized items" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "Alpha", priority_position: 1)
+    project.work_items.create!(title: "Beta", priority_position: 2)
+
+    visit root_url
+
+    within "[data-testid='prioritized-list']" do
+      rows = all("[data-testid='work-item-row']")
+
+      # Click move-up on the second row
+      rows[1].find("button[data-action='click->sortable#moveUp']").click
+
+      rows = all("[data-testid='work-item-row']")
+      assert_equal "Beta", rows[0].text.split("\n").find { |t| t.match?(/Alpha|Beta/) }
+      assert_equal "Alpha", rows[1].text.split("\n").find { |t| t.match?(/Alpha|Beta/) }
+    end
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "promote moves item to prioritized list" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "Prioritized Item", priority_position: 1)
+    project.work_items.create!(title: "Unranked Item")
+
+    visit root_url
+
+    assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 1
+    assert_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']", count: 1
+
+    within "[data-testid='unprioritized-list']" do
+      find("button[data-action='click->sortable#promote']").click
+    end
+
+    assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 2
+    assert_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']", count: 0
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "demote moves item to unprioritized list" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "Only Prioritized", priority_position: 1)
+
+    visit root_url
+
+    assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 1
+
+    within "[data-testid='prioritized-list']" do
+      find("button[data-action='click->sortable#demote']").click
+    end
+
+    assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 0
+    assert_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']", count: 1
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
   test "shows placeholder when no work items" do
     visit root_url
     assert_text "Work items will appear here"
