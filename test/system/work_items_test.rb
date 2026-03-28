@@ -1,10 +1,9 @@
 require "application_system_test_case"
 
 class WorkItemsTest < ApplicationSystemTestCase
-  test "displays work items table with seeded data" do
+  test "displays prioritized and unprioritized sections" do
     project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
 
-    # Prevent real sync
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }
 
@@ -15,7 +14,8 @@ class WorkItemsTest < ApplicationSystemTestCase
       gh_pr_state: "open",
       gh_pr_review_decision: "approved",
       gh_issue_number: 42,
-      gh_issue_state: "open"
+      gh_issue_state: "open",
+      priority_position: 1
     )
 
     project.work_items.create!(
@@ -26,8 +26,11 @@ class WorkItemsTest < ApplicationSystemTestCase
 
     visit root_url
 
-    assert_selector "[data-testid='work-items-table']"
-    assert_selector "[data-testid='work-item-row']", count: 2
+    assert_selector "[data-testid='prioritized-heading']", text: "Prioritized"
+    assert_selector "[data-testid='unprioritized-heading']", text: "Unprioritized"
+
+    assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 1
+    assert_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']", count: 1
 
     assert_text "User Auth"
     assert_text "42-user-auth"

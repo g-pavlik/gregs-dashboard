@@ -9,4 +9,5 @@ pin_all_from "app/javascript/channels", under: "channels"
 pin "cable_ready", to: "cable_ready.js", preload: true
 pin "stimulus_reflex", to: "stimulus_reflex.js", preload: true
 pin "morphdom", to: "https://ga.jspm.io/npm:morphdom@2.7.4/dist/morphdom-esm.js"
+pin "sortablejs", to: "https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/+esm"
 pin "@rails/actioncable", to: "actioncable.esm.js"

@@ -1,0 +1,34 @@
+<tr class="border-b border-border-muted" data-testid="work-item-row" data-id="<%= item.id %>">
+  <td class="w-8 py-2 pr-2 text-text-secondary cursor-grab" data-drag-handle>⠿</td>
+  <td class="py-2 pr-4">
+    <div class="font-medium text-text-primary"><%= item.title %></div>
+    <% if item.branch_name.present? %>
+      <div class="text-xs text-text-secondary"><%= item.branch_name %></div>
+    <% end %>
+  </td>
+  <td class="py-2 pr-4 text-center">
+    <% if tmux_sessions[item.id] %>
+      <span class="inline-block h-2 w-2 rounded-full bg-indicator-active" title="<%= tmux_sessions[item.id] %>"></span>
+    <% end %>
+  </td>
+  <td class="py-2 pr-4">
+    <% if item.gh_pr_number %>
+      <span class="<%= pr_state_class(item) %>">
+        #<%= item.gh_pr_number %>
+      </span>
+      <% if item.gh_pr_review_decision.present? %>
+        <span class="ml-1 text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></span>
+      <% end %>
+    <% end %>
+  </td>
+  <td class="py-2 pr-4">
+    <% if item.gh_issue_number %>
+      <span class="<%= issue_state_class(item) %>">
+        #<%= item.gh_issue_number %>
+      </span>
+    <% end %>
+  </td>
+  <td class="py-2 pr-4">
+    <%= work_item_status(item) %>
+  </td>
+</tr>

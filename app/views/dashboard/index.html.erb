@@ -1,54 +1,49 @@
 <h1 class="text-2xl font-bold text-text-primary">Dev Dashboard</h1>
 
-<% if @work_items.any? %>
-  <table class="mt-4 w-full text-sm" data-testid="work-items-table">
-    <thead>
-      <tr class="border-b border-border-subtle text-left text-text-heading">
-        <th class="py-2 pr-4">Title</th>
-        <th class="py-2 pr-4 text-center">Tmux</th>
-        <th class="py-2 pr-4">PR</th>
-        <th class="py-2 pr-4">Issue</th>
-        <th class="py-2 pr-4">Status</th>
-      </tr>
-    </thead>
-    <tbody>
-      <% @work_items.each do |item| %>
-        <tr class="border-b border-border-muted" data-testid="work-item-row">
-          <td class="py-2 pr-4">
-            <div class="font-medium text-text-primary"><%= item.title %></div>
-            <% if item.branch_name.present? %>
-              <div class="text-xs text-text-secondary"><%= item.branch_name %></div>
-            <% end %>
-          </td>
-          <td class="py-2 pr-4 text-center">
-            <% if @tmux_sessions[item.id] %>
-              <span class="inline-block h-2 w-2 rounded-full bg-indicator-active" title="<%= @tmux_sessions[item.id] %>"></span>
-            <% end %>
-          </td>
-          <td class="py-2 pr-4">
-            <% if item.gh_pr_number %>
-              <span class="<%= pr_state_class(item) %>">
-                #<%= item.gh_pr_number %>
-              </span>
-              <% if item.gh_pr_review_decision.present? %>
-                <span class="ml-1 text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></span>
-              <% end %>
-            <% end %>
-          </td>
-          <td class="py-2 pr-4">
-            <% if item.gh_issue_number %>
-              <span class="<%= issue_state_class(item) %>">
-                #<%= item.gh_issue_number %>
-              </span>
-            <% end %>
-          </td>
-          <td class="py-2 pr-4">
-            <%= work_item_status(item) %>
-          </td>
+<% if @ranked_items.any? || @unranked_items.any? %>
+  <div data-controller="sortable">
+    <% if @ranked_items.any? %>
+      <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="prioritized-heading">Prioritized</h2>
+    <% end %>
+    <table class="mt-2 w-full text-sm" data-testid="work-items-table">
+      <thead>
+        <tr class="border-b border-border-subtle text-left text-text-heading">
+          <th class="w-8 py-2 pr-2"></th>
+          <th class="py-2 pr-4">Title</th>
+          <th class="py-2 pr-4 text-center">Tmux</th>
+          <th class="py-2 pr-4">PR</th>
+          <th class="py-2 pr-4">Issue</th>
+          <th class="py-2 pr-4">Status</th>
         </tr>
-      <% end %>
-    </tbody>
-  </table>
+      </thead>
+      <tbody data-sortable-target="prioritized" data-testid="prioritized-list">
+        <% @ranked_items.each do |item| %>
+          <%= render "work_item_row", item: item, tmux_sessions: @tmux_sessions %>
+        <% end %>
+      </tbody>
+    </table>
+
+    <% if @unranked_items.any? %>
+      <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="unprioritized-heading">Unprioritized</h2>
+    <% end %>
+    <table class="mt-2 w-full text-sm" data-testid="unprioritized-table">
+      <thead class="<%= @unranked_items.any? ? '' : 'hidden' %>">
+        <tr class="border-b border-border-subtle text-left text-text-heading">
+          <th class="w-8 py-2 pr-2"></th>
+          <th class="py-2 pr-4">Title</th>
+          <th class="py-2 pr-4 text-center">Tmux</th>
+          <th class="py-2 pr-4">PR</th>
+          <th class="py-2 pr-4">Issue</th>
+          <th class="py-2 pr-4">Status</th>
+        </tr>
+      </thead>
+      <tbody data-sortable-target="unprioritized" data-testid="unprioritized-list">
+        <% @unranked_items.each do |item| %>
+          <%= render "work_item_row", item: item, tmux_sessions: @tmux_sessions %>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
 <% else %>
   <p class="mt-4 text-text-muted">Work items will appear here</p>
 <% end %>

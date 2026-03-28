@@ -11,4 +11,8 @@ Rails.application.routes.draw do
 
   root "dashboard#index"
   resource :project_settings, only: :update
+
+  namespace :work_items do
+    resource :order, only: :update
+  end
 end
