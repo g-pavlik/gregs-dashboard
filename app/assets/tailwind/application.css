@@ -1,1 +1,25 @@
 @import "tailwindcss";
+
+@theme {
+  /* Surface & border */
+  --color-surface-primary: oklch(0.97 0.003 260);    /* page bg */
+  --color-surface-header: oklch(0.20 0.006 285);     /* header bar */
+  --color-border-subtle: oklch(0.75 0.01 260);       /* table header border */
+  --color-border-muted: oklch(0.88 0.005 260);       /* row borders */
+
+  /* Text hierarchy */
+  --color-text-primary: oklch(0.18 0.01 260);        /* headings, primary text */
+  --color-text-secondary: oklch(0.45 0.01 260);      /* branch names, review labels */
+  --color-text-muted: oklch(0.55 0.01 260);          /* placeholder, disabled */
+  --color-text-heading: oklch(0.40 0.01 260);        /* table headers */
+
+  /* Semantic state colors — strong contrast on light bg */
+  --color-state-open: oklch(0.45 0.16 155);          /* green — open PR/issue */
+  --color-state-merged: oklch(0.45 0.18 300);        /* purple — merged PR */
+  --color-state-closed: oklch(0.48 0.18 25);         /* red — closed PR */
+  --color-state-progress: oklch(0.45 0.15 245);      /* blue — in progress */
+  --color-state-neutral: oklch(0.50 0.01 260);       /* gray — branch-only */
+
+  /* Indicator */
+  --color-indicator-active: oklch(0.50 0.20 155);    /* tmux dot */
+}

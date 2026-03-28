@@ -1,9 +1,9 @@
-<h1 class="text-2xl font-bold">Dev Dashboard</h1>
+<h1 class="text-2xl font-bold text-text-primary">Dev Dashboard</h1>
 
 <% if @work_items.any? %>
   <table class="mt-4 w-full text-sm" data-testid="work-items-table">
     <thead>
-      <tr class="border-b border-gray-700 text-left text-gray-400">
+      <tr class="border-b border-border-subtle text-left text-text-heading">
         <th class="py-2 pr-4">Title</th>
         <th class="py-2 pr-4 text-center">Tmux</th>
         <th class="py-2 pr-4">PR</th>
@@ -13,16 +13,16 @@
     </thead>
     <tbody>
       <% @work_items.each do |item| %>
-        <tr class="border-b border-gray-800" data-testid="work-item-row">
+        <tr class="border-b border-border-muted" data-testid="work-item-row">
           <td class="py-2 pr-4">
-            <div class="font-medium"><%= item.title %></div>
+            <div class="font-medium text-text-primary"><%= item.title %></div>
             <% if item.branch_name.present? %>
-              <div class="text-xs text-gray-500"><%= item.branch_name %></div>
+              <div class="text-xs text-text-secondary"><%= item.branch_name %></div>
             <% end %>
           </td>
           <td class="py-2 pr-4 text-center">
             <% if @tmux_sessions[item.id] %>
-              <span class="inline-block h-2 w-2 rounded-full bg-green-500" title="<%= @tmux_sessions[item.id] %>"></span>
+              <span class="inline-block h-2 w-2 rounded-full bg-indicator-active" title="<%= @tmux_sessions[item.id] %>"></span>
             <% end %>
           </td>
           <td class="py-2 pr-4">
@@ -31,7 +31,7 @@
                 #<%= item.gh_pr_number %>
               </span>
               <% if item.gh_pr_review_decision.present? %>
-                <span class="ml-1 text-xs text-gray-500"><%= item.gh_pr_review_decision.humanize %></span>
+                <span class="ml-1 text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></span>
               <% end %>
             <% end %>
           </td>
@@ -50,5 +50,5 @@
     </tbody>
   </table>
 <% else %>
-  <p class="mt-4 text-gray-500">Work items will appear here</p>
+  <p class="mt-4 text-text-muted">Work items will appear here</p>
 <% end %>
