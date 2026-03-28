@@ -24,7 +24,7 @@ A single-user Rails app that aggregates tmux sessions, git branches, GitHub issu
 - `path` — absolute path to the git repo root (not a worktree)
 - `tmux_socket_path` — path to the tmux socket (e.g. `/tmp/nix-flake-tmux/tmux-1000/default`)
 - `name` — derived from directory name, editable
-- `main_branch` — default: `master`, configurable per project
+- `main_branch` — derived at runtime from git (checks remote HEAD, then remote branches, then local branches)
 
 A project is the top-level grouping. All work items belong to a project.
 
@@ -257,7 +257,54 @@ README includes instructions for setting up as a systemd user service (`~/.confi
 
 Minimal. Stored in DB (projects table). No config files beyond standard Rails.
 
-For the tmux socket: store `tmux_socket_dir` per project (e.g. `/tmp/nix-flake-tmux`). Derive the full socket path as `<tmux_socket_dir>/tmux-<uid>/default`. This survives uid differences across machines. Default: `$TMUX_TMPDIR` if set, otherwise `/tmp` (standard tmux behavior).
+For the tmux socket: store the full `tmux_socket_path` per project (e.g. `/tmp/nix-flake-tmux/tmux-1000/default`). Users can find their socket path via `tmux display-message -p '#{socket_path}'`.
+
+---
+
+## Caching Strategy — Russian Doll Caching
+
+**Learning goal:** Use Russian doll caching extensively to understand its pitfalls and tradeoffs in practice.
+
+Russian doll caching nests fragment caches so that when an inner object changes, only its fragment (and its parents) are invalidated — siblings stay cached.
+
+### Cache hierarchy
+
+```
+dashboard/project-#{project.id}-#{project.updated_at}
+  └─ work_items/list-#{project.id}-#{project.updated_at}
+       ├─ work_item/#{item.id}-#{item.updated_at}
+       │    ├─ work_item/tmux_badge-#{item.id}-#{tmux_active}
+       │    ├─ work_item/pr_badge-#{item.id}-#{item.gh_pr_state}
+       │    └─ work_item/issue_badge-#{item.id}-#{item.gh_issue_state}
+       ├─ work_item/#{item2.id}-#{item2.updated_at}
+       │    └─ ...
+       └─ ...
+```
+
+### Key rules
+
+1. **`touch: true` on associations** — when a WorkItem updates, its parent Project must be touched so the outer cache busts. Without this, the list cache serves stale content.
+2. **Cache keys include `updated_at`** — ActiveRecord's `cache_key_with_version` handles this automatically. Use it.
+3. **Volatile data (tmux status) needs special handling** — tmux session state changes outside the DB. Options:
+   - Short TTL on the tmux badge fragment (e.g. `expires_in: 30.seconds`)
+   - OR: exclude tmux badge from caching and always render live
+   - OR: touch the WorkItem when tmux state changes (via hook)
+4. **Collection caching** — use `render partial: ..., collection: ..., cached: true` for the work items list to let Rails batch-read cache keys.
+5. **ViewComponent caching** — components can participate via `#cache_key` method. The drawer/form don't need caching (rarely rendered), but work item components do.
+
+### Known pitfalls to watch for
+
+- **Stale outer cache** — forgetting `touch: true` or `touch` not propagating through the full chain
+- **Cache key explosions** — including too many volatile attributes in the key (e.g. `Time.current`) defeats the purpose
+- **Development confusion** — caching is off by default in dev (`config.action_controller.perform_caching = false`). Must run `rails dev:cache` to test. Already enabled for this project.
+- **Counter-intuitive invalidation** — reordering work items (changing `priority_position`) must touch the item so the list re-renders in the new order
+- **N+1 on cache miss** — when the outer cache busts, all inner fragments re-render. Ensure eager loading is in place for the cold-cache path.
+
+### Where NOT to cache
+
+- Settings drawer (infrequent, user expects fresh data)
+- Markdown export endpoint (should always reflect current state)
+- Webhook/hook endpoints (write-only, no rendering)
 
 ---
 
