@@ -90,6 +90,10 @@ A PR is "stacked" when its base branch ≠ the project's main branch.
 
 ## UI
 
+### Design Tokens
+
+All colors use semantic design tokens defined in `app/assets/tailwind/application.css` via Tailwind v4 `@theme`. Never use raw Tailwind color classes (e.g. `text-green-400`). Token categories: surface, border, text hierarchy, semantic state, indicator. When a new color is needed, check existing tokens first; if nothing fits, add a new token explicitly.
+
 ### Main View — Work Items Table
 
 Sorted by: priority position (ranked first), then importance score (unranked below).
