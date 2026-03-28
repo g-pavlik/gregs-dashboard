@@ -23,12 +23,14 @@
             pkgs.gnumake
             pkgs.zlib
             pkgs.nodejs
+            pkgs.playwright-driver
           ];
 
           shellHook = ''
             export GEM_HOME="$PWD/.gems"
             export PATH="$GEM_HOME/bin:$PATH"
             export BUNDLE_PATH="$GEM_HOME"
+            export PLAYWRIGHT_BROWSERS_PATH="${pkgs.playwright-driver.browsers}"
           '';
         };
       });
