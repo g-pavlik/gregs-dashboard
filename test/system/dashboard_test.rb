@@ -15,4 +15,19 @@ class DashboardTest < ApplicationSystemTestCase
     visit root_url
     assert_no_selector "h2", text: "Settings"
   end
+
+  test "clicking cog opens drawer" do
+    visit root_url
+    find("button[aria-label='Settings']").click
+    assert_selector "h2", text: "Settings"
+  end
+
+  test "clicking backdrop closes drawer" do
+    visit root_url
+    find("button[aria-label='Settings']").click
+    assert_selector "h2", text: "Settings"
+
+    find("[data-drawer-target='backdrop']", visible: true).click
+    assert_no_selector "h2", text: "Settings"
+  end
 end

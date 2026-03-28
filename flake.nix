@@ -23,6 +23,7 @@
             pkgs.gnumake
             pkgs.zlib
             pkgs.nodejs
+            pkgs.tailwindcss_4
             pkgs.playwright-driver
           ];
 
@@ -31,6 +32,12 @@
             export PATH="$GEM_HOME/bin:$PATH"
             export BUNDLE_PATH="$GEM_HOME"
             export PLAYWRIGHT_BROWSERS_PATH="${pkgs.playwright-driver.browsers}"
+            export TAILWINDCSS_INSTALL_DIR="${pkgs.tailwindcss_4}/bin"
+
+            # Bridge Nix browser versions for playwright-ruby-client compatibility
+            if [ -x "$PWD/script/setup-playwright-browsers" ]; then
+              export PLAYWRIGHT_BROWSERS_PATH=$("$PWD/script/setup-playwright-browsers")
+            fi
           '';
         };
       });

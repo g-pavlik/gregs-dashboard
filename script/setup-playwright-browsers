@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Bridge Nix playwright browser versions to what the Ruby gem expects.
+# Creates a mutable directory with symlinks covering a range of versions.
+set -euo pipefail
+
+src="${PLAYWRIGHT_BROWSERS_PATH:-}"
+[ -z "$src" ] && exit 0
+[ -d "$src" ] || exit 0
+
+dest="$PWD/tmp/playwright-browsers"
+mkdir -p "$dest"
+
+for browser in "$src"/*; do
+  name=$(basename "$browser")
+  real=$(readlink -f "$browser")
+  ln -sfn "$real" "$dest/$name"
+
+  # Create version aliases (e.g. chromium-1208 -> chromium-1200)
+  if [[ "$name" =~ ^(chromium(_headless_shell)?)-([0-9]+)$ ]]; then
+    prefix="${BASH_REMATCH[1]}"
+    ver="${BASH_REMATCH[3]}"
+    for v in $(seq $((ver - 20)) $((ver + 20))); do
+      ln -sfn "$real" "$dest/${prefix}-${v}" 2>/dev/null || true
+    done
+  fi
+done
+
+echo "$dest"
