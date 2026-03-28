@@ -8,8 +8,7 @@ class ProjectSettingsReflex < ApplicationReflex
     project.update!(
       name: element.form_data["project[name]"],
       path: element.form_data["project[path]"],
-      tmux_socket_dir: element.form_data["project[tmux_socket_dir]"],
-      main_branch: element.form_data["project[main_branch]"]
+      tmux_socket_path: element.form_data["project[tmux_socket_path]"]
     )
     session[:drawer_open] = false
   end

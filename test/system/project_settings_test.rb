@@ -11,8 +11,7 @@ class ProjectSettingsTest < ApplicationSystemTestCase
     # Fill in form
     fill_in "Project Name", with: "My Dashboard"
     fill_in "Repository Path", with: "/work/gregs-project-dashboard"
-    fill_in "Tmux Socket Dir", with: "/tmp/nix-flake-tmux"
-    fill_in "Main Branch", with: "main"
+    fill_in "Tmux Socket Path", with: "/tmp/nix-flake-tmux/default"
 
     # Save
     click_button "Save Settings"
@@ -24,7 +23,6 @@ class ProjectSettingsTest < ApplicationSystemTestCase
     click_button "Settings"
     assert_field "Project Name", with: "My Dashboard"
     assert_field "Repository Path", with: "/work/gregs-project-dashboard"
-    assert_field "Tmux Socket Dir", with: "/tmp/nix-flake-tmux"
-    assert_field "Main Branch", with: "main"
+    assert_field "Tmux Socket Path", with: "/tmp/nix-flake-tmux/default"
   end
 end
