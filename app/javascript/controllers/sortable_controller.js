@@ -21,7 +21,25 @@ export default class extends Controller {
     this.unprioritizedSortable?.destroy()
   }
 
+  promote(event) {
+    const row = event.target.closest("tr")
+    this.prioritizedTarget.appendChild(row)
+    this.#updateButtons(row, "prioritized")
+    this.#persistOrder()
+  }
+
+  demote(event) {
+    const row = event.target.closest("tr")
+    this.unprioritizedTarget.prepend(row)
+    this.#updateButtons(row, "unprioritized")
+    this.#persistOrder()
+  }
+
   #onEnd() {
+    this.#persistOrder()
+  }
+
+  #persistOrder() {
     const ids = Array.from(this.prioritizedTarget.children).map(
       (row) => row.dataset.id
     )
@@ -36,5 +54,20 @@ export default class extends Controller {
       },
       body: JSON.stringify({ ids })
     })
+  }
+
+  #updateButtons(row, section) {
+    const btn = row.querySelector("[data-quick-action]")
+    if (!btn) return
+
+    if (section === "prioritized") {
+      btn.textContent = "×"
+      btn.dataset.action = "click->sortable#demote"
+      btn.title = "Remove from priorities"
+    } else {
+      btn.textContent = "+"
+      btn.dataset.action = "click->sortable#promote"
+      btn.title = "Add to priorities"
+    }
   }
 }

@@ -39,6 +39,14 @@ class WorkItemsTest < ApplicationSystemTestCase
 
     assert_text "Feature Dashboard"
     assert_text "feature-dashboard"
+
+    within "[data-testid='prioritized-list']" do
+      assert_selector "button[data-action='click->sortable#demote']", count: 1
+    end
+
+    within "[data-testid='unprioritized-list']" do
+      assert_selector "button[data-action='click->sortable#promote']", count: 1
+    end
   ensure
     SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
