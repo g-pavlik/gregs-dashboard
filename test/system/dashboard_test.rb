@@ -10,4 +10,9 @@ class DashboardTest < ApplicationSystemTestCase
     visit root_url
     assert_selector "button[aria-label='Settings']"
   end
+
+  test "drawer is hidden on initial load" do
+    visit root_url
+    assert_no_selector "h2", text: "Settings"
+  end
 end
