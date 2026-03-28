@@ -22,6 +22,7 @@
             pkgs.gcc
             pkgs.gnumake
             pkgs.zlib
+            pkgs.nodejs
           ];
 
           shellHook = ''
