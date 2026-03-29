@@ -16,8 +16,12 @@
     <% end %>
   </td>
   <td class="py-2 pr-4">
-    <div class="font-medium text-text-primary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
-      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><%= item.title %>
+    <div class="font-medium text-text-primary cursor-pointer"
+         data-controller="inline-edit"
+         data-inline-edit-url-value="<%= work_item_path(item) %>"
+         data-action="click->inline-edit#edit"
+         style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
+      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><span data-inline-edit-target="display"><%= item.title %></span>
     </div>
     <% if item.branch_name.present? %>
       <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= item.branch_name %></div>

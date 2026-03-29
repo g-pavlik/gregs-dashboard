@@ -267,6 +267,73 @@ class WorkItemsTest < ApplicationSystemTestCase
     Project.define_method(:github_repo, original_github_repo) if original_github_repo
   end
 
+  test "inline edit: click title shows input with current title" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    project.work_items.create!(title: "Editable Title", priority_position: 1)
+
+    visit root_url
+
+    find("span[data-inline-edit-target='display']", text: "Editable Title").click
+
+    input = find("input[data-action='keydown->inline-edit#keydown blur->inline-edit#save']")
+    assert_equal "Editable Title", input.value
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "inline edit: type new title and press Enter saves it" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    item = project.work_items.create!(title: "Old Title", priority_position: 1)
+
+    visit root_url
+
+    find("span[data-inline-edit-target='display']", text: "Old Title").click
+
+    input = find("input[data-action='keydown->inline-edit#keydown blur->inline-edit#save']")
+    input.send_keys([:control, "a"], "New Title", :enter)
+
+    assert_selector "span[data-inline-edit-target='display']", text: "New Title"
+    assert_no_selector "input[data-action='keydown->inline-edit#keydown blur->inline-edit#save']"
+
+    # Wait for async PATCH to complete
+    assert_selector "[data-inline-edit-saved]"
+
+    assert_equal "New Title", item.reload.title
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "inline edit: press Escape restores original title" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    item = project.work_items.create!(title: "Keep This Title", priority_position: 1)
+
+    visit root_url
+
+    find("span[data-inline-edit-target='display']", text: "Keep This Title").click
+
+    input = find("input[data-action='keydown->inline-edit#keydown blur->inline-edit#save']")
+    input.send_keys([:control, "a"], "Changed Title", :escape)
+
+    assert_selector "span[data-inline-edit-target='display']", text: "Keep This Title"
+    assert_no_selector "input[data-action='keydown->inline-edit#keydown blur->inline-edit#save']"
+
+    assert_equal "Keep This Title", item.reload.title
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
   test "shows placeholder when no work items" do
     visit root_url
     assert_text "Work items will appear here"

@@ -15,4 +15,6 @@ Rails.application.routes.draw do
   namespace :work_items do
     resource :order, only: :update
   end
+
+  resources :work_items, only: :update
 end
