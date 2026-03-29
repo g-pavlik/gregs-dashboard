@@ -1,4 +1,6 @@
 class WorkItem < ApplicationRecord
+  has_ancestry
+
   belongs_to :project, touch: true
 
   validates :project, presence: true

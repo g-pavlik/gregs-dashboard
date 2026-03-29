@@ -10,6 +10,7 @@ class SyncAllJob < ApplicationJob
     @tmux_sessions = tmux_job.tmux_sessions || {}
 
     archive_stale_items(project)
+    link_stacks(project)
   end
 
   private
@@ -28,6 +29,19 @@ class SyncAllJob < ApplicationJob
       next if item.branch_name.present? # keep branch-only items active
 
       item.update!(archived: true)
+    end
+  end
+
+  def link_stacks(project)
+    main = project.main_branch
+    project.work_items.active.find_each do |item|
+      base = item.gh_pr_base_branch
+      if base.present? && base != main
+        parent = project.work_items.find_by(branch_name: base)
+        item.update!(parent: parent) if parent && item.parent != parent
+      elsif item.ancestry.present?
+        item.update!(parent: nil)
+      end
     end
   end
 end

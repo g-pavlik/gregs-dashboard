@@ -1,20 +1,26 @@
-<tr class="border-b border-border-muted" data-testid="work-item-row" data-id="<%= item.id %>">
-  <td class="w-8 py-2 pr-2 text-text-secondary" data-drag-handle>
-    <div class="flex items-center gap-1">
-      <span class="cursor-grab">⠿</span>
-      <% if local_assigns[:section] == :prioritized %>
-        <button data-action="click->sortable#moveUp" title="Move up" class="text-text-secondary hover:text-text-primary leading-none">↑</button>
-        <button data-action="click->sortable#moveDown" title="Move down" class="text-text-secondary hover:text-text-primary leading-none">↓</button>
-        <button data-quick-action data-action="click->sortable#demote" title="Remove from priorities" class="text-text-secondary hover:text-text-primary">×</button>
-      <% else %>
-        <button data-quick-action data-action="click->sortable#promote" title="Add to priorities" class="text-text-secondary hover:text-text-primary">+</button>
-      <% end %>
-    </div>
+<% depth = local_assigns.fetch(:depth, 0) %>
+<% is_child = depth > 0 %>
+<tr class="border-b border-border-muted" data-testid="work-item-row" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %>>
+  <td class="w-8 py-2 pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child %>>
+    <% unless is_child %>
+      <div class="flex items-center gap-1">
+        <span class="cursor-grab">⠿</span>
+        <% if local_assigns[:section] == :prioritized %>
+          <button data-action="click->sortable#moveUp" title="Move up" class="cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted">↑</button>
+          <button data-action="click->sortable#moveDown" title="Move down" class="cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted">↓</button>
+          <button data-quick-action data-action="click->sortable#demote" title="Remove from priorities" class="cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted">×</button>
+        <% else %>
+          <button data-quick-action data-action="click->sortable#promote" title="Add to priorities" class="cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted">+</button>
+        <% end %>
+      </div>
+    <% end %>
   </td>
   <td class="py-2 pr-4">
-    <div class="font-medium text-text-primary"><%= item.title %></div>
+    <div class="font-medium text-text-primary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
+      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><%= item.title %>
+    </div>
     <% if item.branch_name.present? %>
-      <div class="text-xs text-text-secondary"><%= item.branch_name %></div>
+      <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= item.branch_name %></div>
     <% end %>
   </td>
   <td class="py-2 pr-4 text-center">

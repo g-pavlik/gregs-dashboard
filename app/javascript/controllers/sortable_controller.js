@@ -23,34 +23,75 @@ export default class extends Controller {
 
   promote(event) {
     const row = event.target.closest("tr")
+    const children = this.#childrenOf(row)
     this.prioritizedTarget.appendChild(row)
+    children.forEach((r) => this.prioritizedTarget.appendChild(r))
     this.#updateButtons(row, "prioritized")
     this.#persistOrder()
   }
 
   demote(event) {
     const row = event.target.closest("tr")
-    this.unprioritizedTarget.prepend(row)
+    const children = this.#childrenOf(row)
+    const first = this.unprioritizedTarget.firstChild
+    this.unprioritizedTarget.insertBefore(row, first)
+    this.#insertChildrenAfter(row, children)
     this.#updateButtons(row, "unprioritized")
     this.#persistOrder()
   }
 
   moveUp(event) {
     const row = event.target.closest("tr")
-    const prev = row.previousElementSibling
+    const children = this.#childrenOf(row)
+    // Find previous root row (skip child rows)
+    let prev = row.previousElementSibling
+    while (prev && prev.dataset.parentId) {
+      prev = prev.previousElementSibling
+    }
     if (prev) {
       row.parentNode.insertBefore(row, prev)
+      this.#insertChildrenAfter(row, children)
       this.#persistOrder()
     }
   }
 
   moveDown(event) {
     const row = event.target.closest("tr")
-    const next = row.nextElementSibling
+    const children = this.#childrenOf(row)
+    // Find next root row (skip child rows of current row)
+    const lastChild = children.length ? children[children.length - 1] : row
+    let next = lastChild.nextElementSibling
     if (next) {
-      row.parentNode.insertBefore(next, row)
+      // Skip over the next root's children to find insertion point
+      let insertAfter = next
+      let sibling = next.nextElementSibling
+      while (sibling && sibling.dataset.parentId) {
+        insertAfter = sibling
+        sibling = sibling.nextElementSibling
+      }
+      insertAfter.after(row)
+      this.#insertChildrenAfter(row, children)
       this.#persistOrder()
     }
+  }
+
+  // Get child rows (rows with data-parent-id) immediately following a root row
+  #childrenOf(rootRow) {
+    const children = []
+    let sibling = rootRow.nextElementSibling
+    while (sibling && sibling.dataset.parentId) {
+      children.push(sibling)
+      sibling = sibling.nextElementSibling
+    }
+    return children
+  }
+
+  #insertChildrenAfter(row, children) {
+    let prev = row
+    children.forEach((r) => {
+      prev.after(r)
+      prev = r
+    })
   }
 
   #onEnd() {
@@ -58,9 +99,9 @@ export default class extends Controller {
   }
 
   #persistOrder() {
-    const ids = Array.from(this.prioritizedTarget.children).map(
-      (row) => row.dataset.id
-    )
+    const ids = Array.from(this.prioritizedTarget.children)
+      .filter((row) => row.dataset.id)
+      .map((row) => row.dataset.id)
 
     const token = document.querySelector("meta[name='csrf-token']")?.content
 

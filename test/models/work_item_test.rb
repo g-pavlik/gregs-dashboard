@@ -53,6 +53,27 @@ class WorkItemTest < ActiveSupport::TestCase
     assert_equal false, item.archived
   end
 
+  test "ancestry: parent-child relationship" do
+    parent = WorkItem.create!(project: @project, branch_name: "feature-main", title: "Parent")
+    child = WorkItem.create!(project: @project, branch_name: "feature-sub", title: "Child", parent: parent)
+
+    assert_equal parent, child.parent
+    assert_includes parent.children, child
+    assert child.is_childless?
+    assert_not parent.is_childless?
+  end
+
+  test "ancestry: roots scope excludes children" do
+    parent = WorkItem.create!(project: @project, branch_name: "feature-main", title: "Parent")
+    WorkItem.create!(project: @project, branch_name: "feature-sub", title: "Child", parent: parent)
+    standalone = WorkItem.create!(project: @project, branch_name: "standalone", title: "Standalone")
+
+    roots = WorkItem.roots.to_a
+    assert_includes roots, parent
+    assert_includes roots, standalone
+    assert_equal 2, roots.size
+  end
+
   test "touching project on save" do
     item = WorkItem.create!(project: @project, branch_name: "touch-test", title: "Touch")
     old_updated_at = @project.reload.updated_at

@@ -189,6 +189,51 @@ class WorkItemsTest < ApplicationSystemTestCase
     SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
 
+  test "stacked items render indented under parent" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    parent_item = project.work_items.create!(
+      title: "Parent Feature",
+      branch_name: "feature-main",
+      priority_position: 1
+    )
+    project.work_items.create!(
+      title: "Child Feature",
+      branch_name: "feature-sub",
+      parent: parent_item,
+      priority_position: nil
+    )
+
+    visit root_url
+
+    # Child should appear with stack indicator
+    assert_selector "[data-testid='stack-indicator']", text: "↳"
+
+    # Child row should not have data-id (not sortable independently)
+    child_row = find("[data-testid='stack-indicator']").ancestor("tr")
+    assert_nil child_row[:"data-id"], "Child row should not have data-id attribute"
+
+    # Child row should not have drag handle or action buttons
+    within child_row do
+      assert_no_selector "[data-drag-handle]"
+      assert_no_selector "button[data-action='click->sortable#moveUp']"
+      assert_no_selector "button[data-action='click->sortable#moveDown']"
+      assert_no_selector "button[data-action='click->sortable#promote']"
+      assert_no_selector "button[data-action='click->sortable#demote']"
+    end
+
+    # Parent should still have controls
+    parent_row = find("tr[data-id='#{parent_item.id}']")
+    within parent_row do
+      assert_selector "[data-drag-handle]"
+    end
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
   test "shows placeholder when no work items" do
     visit root_url
     assert_text "Work items will appear here"
