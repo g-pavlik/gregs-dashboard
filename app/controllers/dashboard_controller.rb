@@ -10,7 +10,9 @@ class DashboardController < ApplicationController
 
     if @project.persisted?
       @ranked_items = flatten_with_children(@project.work_items.active.ranked.roots)
-      @unranked_items = flatten_with_children(@project.work_items.active.unranked.roots.order(updated_at: :desc))
+      unranked_roots = @project.work_items.active.unranked.roots
+        .sort_by { |item| [-item.importance_score(@tmux_sessions), item.updated_at ? -item.updated_at.to_f : 0] }
+      @unranked_items = flatten_with_children(unranked_roots)
     else
       @ranked_items = []
       @unranked_items = []

@@ -5,7 +5,10 @@ class SyncAllJobTest < ActiveSupport::TestCase
     @project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
     @job = SyncAllJob.new
 
-    # Stub all sub-jobs to no-op
+    # Save originals and stub sub-jobs to no-op
+    @original_branch_perform = BranchSyncJob.instance_method(:perform)
+    @original_github_perform = GithubSyncJob.instance_method(:perform)
+    @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
     BranchSyncJob.define_method(:perform) { |_project| }
     GithubSyncJob.define_method(:perform) { |_project| }
     TmuxSyncJob.define_method(:perform) { |_project| }
@@ -14,9 +17,9 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
   teardown do
     # Restore original methods
-    BranchSyncJob.remove_method(:perform) if BranchSyncJob.method_defined?(:perform, false)
-    GithubSyncJob.remove_method(:perform) if GithubSyncJob.method_defined?(:perform, false)
-    TmuxSyncJob.remove_method(:perform) if TmuxSyncJob.method_defined?(:perform, false)
+    BranchSyncJob.define_method(:perform, @original_branch_perform)
+    GithubSyncJob.define_method(:perform, @original_github_perform)
+    TmuxSyncJob.define_method(:perform, @original_tmux_perform)
     TmuxSyncJob.remove_method(:tmux_sessions) if TmuxSyncJob.method_defined?(:tmux_sessions, false)
   end
 

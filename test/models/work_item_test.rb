@@ -74,6 +74,21 @@ class WorkItemTest < ActiveSupport::TestCase
     assert_equal 2, roots.size
   end
 
+  test "importance_score with no signals is 0" do
+    item = WorkItem.new(project: @project, title: "Bare")
+    assert_equal 0, item.importance_score
+  end
+
+  test "importance_score increments for branch, worktree, tmux" do
+    item = WorkItem.create!(project: @project, branch_name: "feat", title: "Branch only")
+    assert_equal 1, item.importance_score
+
+    item.update!(worktree_path: "/work/feat")
+    assert_equal 2, item.importance_score
+
+    assert_equal 3, item.importance_score({ item.id => "feat" })
+  end
+
   test "touching project on save" do
     item = WorkItem.create!(project: @project, branch_name: "touch-test", title: "Touch")
     old_updated_at = @project.reload.updated_at

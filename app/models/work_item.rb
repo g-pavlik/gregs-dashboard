@@ -8,4 +8,12 @@ class WorkItem < ApplicationRecord
   scope :active, -> { where(archived: false) }
   scope :ranked, -> { where.not(priority_position: nil).order(:priority_position) }
   scope :unranked, -> { where(priority_position: nil) }
+
+  def importance_score(tmux_sessions = {})
+    score = 0
+    score += 1 if branch_name.present?
+    score += 1 if worktree_path.present?
+    score += 1 if tmux_sessions[id]
+    score
+  end
 end
