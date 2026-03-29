@@ -234,6 +234,39 @@ class WorkItemsTest < ApplicationSystemTestCase
     SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
 
+  test "PR and issue numbers are clickable GitHub links" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    original_github_repo = Project.instance_method(:github_repo)
+    Project.define_method(:github_repo) { "testowner/testrepo" }
+
+    project.work_items.create!(
+      title: "Linked Item",
+      branch_name: "feat-links",
+      gh_pr_number: 10,
+      gh_pr_state: "open",
+      gh_issue_number: 42,
+      gh_issue_state: "open",
+      priority_position: 1
+    )
+
+    visit root_url
+
+    pr_link = find("[data-testid='pr-link']")
+    assert_equal "https://github.com/testowner/testrepo/pull/10", pr_link[:href]
+    assert_equal "_blank", pr_link[:target]
+
+    issue_link = find("[data-testid='issue-link']")
+    assert_equal "https://github.com/testowner/testrepo/issues/42", issue_link[:href]
+    assert_equal "_blank", issue_link[:target]
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+    Project.define_method(:github_repo, original_github_repo) if original_github_repo
+  end
+
   test "shows placeholder when no work items" do
     visit root_url
     assert_text "Work items will appear here"

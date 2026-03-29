@@ -13,6 +13,11 @@ class Project < ApplicationRecord
     @main_branch ||= detect_main_branch
   end
 
+  def github_repo
+    return nil if path.blank?
+    @github_repo ||= detect_github_repo
+  end
+
   private
 
   def detect_main_branch
@@ -36,5 +41,19 @@ class Project < ApplicationRecord
     return "master" if local_refs.match?(/\bmaster\b/)
 
     nil
+  end
+
+  def detect_github_repo
+    dir = File.expand_path(path)
+    return nil unless File.directory?(File.join(dir, ".git"))
+
+    escaped = Shellwords.escape(dir)
+    url = `git -C #{escaped} remote get-url origin 2>/dev/null`.strip
+    return nil if url.blank?
+
+    case url
+    when %r{github\.com[:/](.+?)(?:\.git)?$}
+      $1
+    end
   end
 end

@@ -8,6 +8,8 @@ class DashboardController < ApplicationController
       @tmux_sessions = sync_job.tmux_sessions || {}
     end
 
+    @github_repo = @project.github_repo if @project.persisted?
+
     if @project.persisted?
       @ranked_items = flatten_with_children(@project.work_items.active.ranked.roots)
       unranked_roots = @project.work_items.active.unranked.roots

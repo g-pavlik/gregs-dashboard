@@ -16,7 +16,7 @@
       </thead>
       <tbody data-sortable-target="prioritized" data-testid="prioritized-list">
         <% @ranked_items.each do |entry| %>
-          <%= render "work_item_row", item: entry[:item], tmux_sessions: @tmux_sessions, section: :prioritized, depth: entry[:depth] %>
+          <%= render "work_item_row", item: entry[:item], tmux_sessions: @tmux_sessions, github_repo: @github_repo, section: :prioritized, depth: entry[:depth] %>
         <% end %>
       </tbody>
     </table>
@@ -37,7 +37,7 @@
       </thead>
       <tbody data-sortable-target="unprioritized" data-testid="unprioritized-list">
         <% @unranked_items.each do |entry| %>
-          <%= render "work_item_row", item: entry[:item], tmux_sessions: @tmux_sessions, section: :unprioritized, depth: entry[:depth] %>
+          <%= render "work_item_row", item: entry[:item], tmux_sessions: @tmux_sessions, github_repo: @github_repo, section: :unprioritized, depth: entry[:depth] %>
         <% end %>
       </tbody>
     </table>

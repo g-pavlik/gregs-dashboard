@@ -30,9 +30,13 @@
   </td>
   <td class="py-2 pr-4">
     <% if item.gh_pr_number %>
-      <span class="<%= pr_state_class(item) %>">
-        #<%= item.gh_pr_number %>
-      </span>
+      <% if local_assigns[:github_repo].present? %>
+        <a href="https://github.com/<%= github_repo %>/pull/<%= item.gh_pr_number %>" target="_blank" rel="noopener" class="<%= pr_state_class(item) %> hover:underline" data-testid="pr-link">
+          #<%= item.gh_pr_number %>
+        </a>
+      <% else %>
+        <span class="<%= pr_state_class(item) %>">#<%= item.gh_pr_number %></span>
+      <% end %>
       <% if item.gh_pr_review_decision.present? %>
         <span class="ml-1 text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></span>
       <% end %>
@@ -40,9 +44,13 @@
   </td>
   <td class="py-2 pr-4">
     <% if item.gh_issue_number %>
-      <span class="<%= issue_state_class(item) %>">
-        #<%= item.gh_issue_number %>
-      </span>
+      <% if local_assigns[:github_repo].present? %>
+        <a href="https://github.com/<%= github_repo %>/issues/<%= item.gh_issue_number %>" target="_blank" rel="noopener" class="<%= issue_state_class(item) %> hover:underline" data-testid="issue-link">
+          #<%= item.gh_issue_number %>
+        </a>
+      <% else %>
+        <span class="<%= issue_state_class(item) %>">#<%= item.gh_issue_number %></span>
+      <% end %>
     <% end %>
   </td>
   <td class="py-2 pr-4">
