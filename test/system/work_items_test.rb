@@ -162,7 +162,7 @@ class WorkItemsTest < ApplicationSystemTestCase
     end
 
     assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 2
-    assert_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']", count: 0
+    assert_no_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']"
   ensure
     SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
@@ -183,8 +183,8 @@ class WorkItemsTest < ApplicationSystemTestCase
       find("button[data-action='click->sortable#demote']").click
     end
 
-    assert_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']", count: 0
     assert_selector "[data-testid='unprioritized-list'] [data-testid='work-item-row']", count: 1
+    assert_no_selector "[data-testid='prioritized-list'] [data-testid='work-item-row']"
   ensure
     SyncAllJob.define_method(:perform, original_perform) if original_perform
   end

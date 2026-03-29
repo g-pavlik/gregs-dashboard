@@ -24,20 +24,30 @@ export default class extends Controller {
   promote(event) {
     const row = event.target.closest("tr")
     const children = this.#childrenOf(row)
-    this.prioritizedTarget.appendChild(row)
-    children.forEach((r) => this.prioritizedTarget.appendChild(r))
-    this.#updateButtons(row, "prioritized")
-    this.#persistOrder()
+    const rows = [row, ...children]
+
+    this.#animate(rows, () => {
+      this.prioritizedTarget.appendChild(row)
+      children.forEach((r) => this.prioritizedTarget.appendChild(r))
+      this.#persistOrder()
+    }, () => {
+      this.#updateButtons(row, "prioritized")
+    })
   }
 
   demote(event) {
     const row = event.target.closest("tr")
     const children = this.#childrenOf(row)
-    const first = this.unprioritizedTarget.firstChild
-    this.unprioritizedTarget.insertBefore(row, first)
-    this.#insertChildrenAfter(row, children)
-    this.#updateButtons(row, "unprioritized")
-    this.#persistOrder()
+    const rows = [row, ...children]
+
+    this.#animate(rows, () => {
+      const first = this.unprioritizedTarget.firstChild
+      this.unprioritizedTarget.insertBefore(row, first)
+      this.#insertChildrenAfter(row, children)
+      this.#persistOrder()
+    }, () => {
+      this.#updateButtons(row, "unprioritized")
+    })
   }
 
   moveUp(event) {
@@ -49,9 +59,14 @@ export default class extends Controller {
       prev = prev.previousElementSibling
     }
     if (prev) {
-      row.parentNode.insertBefore(row, prev)
-      this.#insertChildrenAfter(row, children)
-      this.#persistOrder()
+      const prevChildren = this.#childrenOf(prev)
+      const rows = [row, ...children, prev, ...prevChildren]
+
+      this.#animate(rows, () => {
+        row.parentNode.insertBefore(row, prev)
+        this.#insertChildrenAfter(row, children)
+        this.#persistOrder()
+      })
     }
   }
 
@@ -69,10 +84,68 @@ export default class extends Controller {
         insertAfter = sibling
         sibling = sibling.nextElementSibling
       }
-      insertAfter.after(row)
-      this.#insertChildrenAfter(row, children)
-      this.#persistOrder()
+
+      const nextChildren = this.#childrenOf(next)
+      const rows = [row, ...children, next, ...nextChildren]
+
+      this.#animate(rows, () => {
+        insertAfter.after(row)
+        this.#insertChildrenAfter(row, children)
+        this.#persistOrder()
+      })
     }
+  }
+
+  // FLIP animation: snapshot positions, mutate DOM, animate from old to new
+  // afterAnimate is called once the slide finishes (used to defer button swaps)
+  #animate(rows, mutate, afterAnimate) {
+    // First: capture current positions
+    const firstRects = new Map()
+    rows.forEach(r => firstRects.set(r, r.getBoundingClientRect()))
+
+    // Mutate DOM
+    mutate()
+
+    // Last: capture new positions and Invert+Play
+    let pending = 0
+    const animated = []
+    rows.forEach(r => {
+      const first = firstRects.get(r)
+      const last = r.getBoundingClientRect()
+      const dy = first.top - last.top
+
+      if (Math.abs(dy) < 1) return
+
+      pending++
+      r.style.transition = "none"
+      r.style.transform = `translateY(${dy}px)`
+      animated.push(r)
+    })
+
+    if (pending === 0) {
+      if (afterAnimate) afterAnimate()
+      return
+    }
+
+    // Force reflow so the browser registers the initial transform
+    // before we start the transition
+    animated[0].offsetHeight
+
+    animated.forEach(r => {
+      r.style.transition = "transform 200ms ease-in-out, background-color 400ms ease-in-out"
+      r.style.transform = ""
+      r.style.backgroundColor = "var(--color-gray-100)"
+
+      const onEnd = (e) => {
+        if (e.propertyName !== "transform") return
+        r.style.transition = ""
+        r.style.backgroundColor = ""
+        r.removeEventListener("transitionend", onEnd)
+        pending--
+        if (pending === 0 && afterAnimate) afterAnimate()
+      }
+      r.addEventListener("transitionend", onEnd)
+    })
   }
 
   // Get child rows (rows with data-parent-id) immediately following a root row
@@ -116,17 +189,23 @@ export default class extends Controller {
   }
 
   #updateButtons(row, section) {
-    const btn = row.querySelector("[data-quick-action]")
-    if (!btn) return
+    const container = row.querySelector("[data-drag-handle] .flex")
+    if (!container) return
+
+    const btnClass = "cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted"
 
     if (section === "prioritized") {
-      btn.textContent = "×"
-      btn.dataset.action = "click->sortable#demote"
-      btn.title = "Remove from priorities"
+      container.innerHTML = `
+        <span class="cursor-grab">⠿</span>
+        <button data-action="click->sortable#moveUp" title="Move up" class="${btnClass}">↑</button>
+        <button data-action="click->sortable#moveDown" title="Move down" class="${btnClass}">↓</button>
+        <button data-quick-action data-action="click->sortable#demote" title="Remove from priorities" class="${btnClass}">×</button>
+      `
     } else {
-      btn.textContent = "+"
-      btn.dataset.action = "click->sortable#promote"
-      btn.title = "Add to priorities"
+      container.innerHTML = `
+        <span class="cursor-grab">⠿</span>
+        <button data-quick-action data-action="click->sortable#promote" title="Add to priorities" class="${btnClass}">+</button>
+      `
     }
   }
 }
