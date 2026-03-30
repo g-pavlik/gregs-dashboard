@@ -16,6 +16,7 @@ class SyncAllJob < ApplicationJob
 
     broadcast_cells(project)
     DanglingSessionsJob.perform_now(project, @tmux_sessions)
+    schedule_dangling_check(project)
   end
 
   private
@@ -62,6 +63,11 @@ class SyncAllJob < ApplicationJob
     project.work_items.active.ranked.each do |item|
       WorkItemSyncJob.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
     end
+  end
+
+  def schedule_dangling_check(project)
+    has_dangling = project.work_items.where(archived: true).where.not(worktree_path: nil).exists?
+    DanglingSessionsJob.set(wait: 1.minute).perform_later(project) if has_dangling
   end
 
   def link_stacks(project)

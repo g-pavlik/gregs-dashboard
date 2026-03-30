@@ -2,7 +2,9 @@ class DanglingSessionsJob < ApplicationJob
   include DashboardBroadcaster
 
   def perform(project, tmux_sessions = nil)
-    if tmux_sessions.nil?
+    fresh_check = tmux_sessions.nil?
+
+    if fresh_check
       tmux_job = TmuxSyncJob.new
       tmux_job.perform(project)
       tmux_sessions = tmux_job.tmux_sessions || {}
@@ -21,5 +23,10 @@ class DanglingSessionsJob < ApplicationJob
       target: "dangling-sessions",
       html: html
     )
+
+    # Re-check every minute while dangling sessions exist
+    if dangling_items.any? && fresh_check
+      self.class.set(wait: 1.minute).perform_later(project)
+    end
   end
 end
