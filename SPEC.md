@@ -65,6 +65,8 @@ When multiple signals converge on the same issue, they're merged into one WorkIt
 
 #### Lifecycle
 
+[Rendered diagrams](https://gist.github.com/g-pavlik/786da2d2304b2082c74b8f7f0572de37) (keep gist in sync when updating these)
+
 - **Has issue:** WorkItem closes when the issue closes
 - **No issue:** WorkItem closes when the worktree is removed (branch pruned)
 - Closed items move to an archive view, not deleted
