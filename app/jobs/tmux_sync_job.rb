@@ -1,7 +1,7 @@
 class TmuxSyncJob < ApplicationJob
   attr_reader :tmux_sessions
 
-  def perform(project)
+   def perform(project)
     @tmux_sessions = {}
     return if project.tmux_socket_path.blank?
 

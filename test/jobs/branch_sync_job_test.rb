@@ -65,6 +65,71 @@ class BranchSyncJobTest < ActiveSupport::TestCase
     assert_nil item.worktree_path
   end
 
+  test "sets worktree_path for items not in top branches" do
+    # Pre-existing item created by GithubSyncJob (not in top branches)
+    item = @project.work_items.create!(
+      branch_name: "7548-neutral-token-defs",
+      title: "Neutral Token Defs",
+      gh_pr_number: 7774,
+      gh_pr_state: "open",
+      worktree_path: nil
+    )
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("for-each-ref")
+        # Only recent branches — 7548-neutral-token-defs is NOT here
+        "feature-login\n"
+      elsif cmd.include?("worktree list")
+        <<~PORCELAIN
+          worktree /work/test-repo
+          branch refs/heads/main
+
+          worktree /work/test-repo-feature-login
+          branch refs/heads/feature-login
+
+          worktree /fh/7548-neutral-token-defs
+          branch refs/heads/7548-neutral-token-defs
+
+        PORCELAIN
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    item.reload
+    assert_equal "/fh/7548-neutral-token-defs", item.worktree_path
+  end
+
+  test "clears worktree_path for items not in top branches when worktree removed" do
+    item = @project.work_items.create!(
+      branch_name: "old-feature",
+      title: "Old Feature",
+      worktree_path: "/work/old-feature"
+    )
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("for-each-ref")
+        "new-branch\n"
+      elsif cmd.include?("worktree list")
+        # No worktree for old-feature anymore
+        <<~PORCELAIN
+          worktree /work/test-repo
+          branch refs/heads/main
+
+        PORCELAIN
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    item.reload
+    assert_nil item.worktree_path
+  end
+
   test "excludes main branch" do
     @job.define_singleton_method(:`) do |cmd|
       if cmd.include?("for-each-ref")

@@ -1,0 +1,5 @@
+<%= work_item_cell(item, "tmux", class: "py-2 pr-4 text-center") do %>
+  <% if tmux_sessions[item.id] %>
+    <span class="inline-block h-2 w-2 rounded-full bg-indicator-active" title="<%= tmux_sessions[item.id] %>"></span>
+  <% end %>
+<% end %>

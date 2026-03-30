@@ -1,4 +1,9 @@
 module DashboardHelper
+  def work_item_cell(item, cell_name, **td_attrs, &block)
+    td_id = "work_item_#{item.id}_#{cell_name}"
+    content_tag(:td, id: td_id, **td_attrs, &block)
+  end
+
   def pr_state_class(item)
     case item.gh_pr_state
     when "open" then "text-state-open"

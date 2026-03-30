@@ -10,7 +10,10 @@ class BranchSyncJob < ApplicationJob
       item.save!
     end
 
-    project.work_items.where.not(branch_name: branches).update_all(worktree_path: nil)
+    # Update worktree_path for existing items not in top branches
+    project.work_items.where.not(branch_name: [nil, ""] + branches).find_each do |item|
+      item.update!(worktree_path: worktrees[item.branch_name])
+    end
   end
 
   private

@@ -155,6 +155,68 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_not_nil item.last_synced_at
   end
 
+  test "broadcasts PR and status cells when PR state changes" do
+    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED" }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+
+    broadcast_calls = []
+    original = Turbo::StreamsChannel.method(:broadcast_replace_to)
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to) do |*args, **kwargs|
+      broadcast_calls << { args: args, kwargs: kwargs }
+    end
+
+    @job.perform(@item.id)
+
+    targets = broadcast_calls.map { |c| c[:kwargs][:target] }
+    assert_includes targets, "work_item_#{@item.id}_pr"
+    assert_includes targets, "work_item_#{@item.id}_status"
+    refute_includes targets, "work_item_#{@item.id}_issue"
+  ensure
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to, original)
+  end
+
+  test "broadcasts issue cell when issue state changes" do
+    pr_json = { "state" => "OPEN", "reviewDecision" => nil }.to_json
+    issue_json = { "state" => "CLOSED" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+
+    broadcast_calls = []
+    original = Turbo::StreamsChannel.method(:broadcast_replace_to)
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to) do |*args, **kwargs|
+      broadcast_calls << { args: args, kwargs: kwargs }
+    end
+
+    @job.perform(@item.id)
+
+    targets = broadcast_calls.map { |c| c[:kwargs][:target] }
+    assert_includes targets, "work_item_#{@item.id}_issue"
+    assert_includes targets, "work_item_#{@item.id}_status"
+  ensure
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to, original)
+  end
+
+  test "does not broadcast when no fields change" do
+    pr_json = { "state" => "OPEN", "reviewDecision" => nil }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+
+    broadcast_calls = []
+    original = Turbo::StreamsChannel.method(:broadcast_replace_to)
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to) do |*args, **kwargs|
+      broadcast_calls << { args: args, kwargs: kwargs }
+    end
+
+    @job.perform(@item.id)
+
+    assert_empty broadcast_calls
+  ensure
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to, original)
+  end
+
   test "handles invalid JSON from gh gracefully" do
     stub_gh_calls(pr_json: "not json", issue_json: "also not json")
 

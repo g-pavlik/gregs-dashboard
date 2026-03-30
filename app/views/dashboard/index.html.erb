@@ -1,3 +1,4 @@
+<%= turbo_stream_from @project if @project.persisted? %>
 <% if @ranked_items.any? || @unranked_items.any? %>
   <div data-controller="sortable">
     <% if @ranked_items.any? %>

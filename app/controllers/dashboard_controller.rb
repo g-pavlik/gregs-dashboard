@@ -3,14 +3,8 @@ class DashboardController < ApplicationController
     @tmux_sessions = {}
 
     if @project.persisted?
-      sync_job = SyncAllJob.new
-      sync_job.perform(@project)
-      @tmux_sessions = sync_job.tmux_sessions || {}
-    end
-
-    @github_repo = @project.github_repo if @project.persisted?
-
-    if @project.persisted?
+      SyncAllJob.perform_later(@project)
+      @github_repo = @project.github_repo
       @ranked_items = flatten_with_children(@project.work_items.active.ranked.roots)
       unranked_roots = @project.work_items.active.unranked.roots
         .sort_by { |item| [-item.importance_score(@tmux_sessions), item.updated_at ? -item.updated_at.to_f : 0] }

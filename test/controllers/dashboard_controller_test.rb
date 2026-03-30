@@ -1,6 +1,8 @@
 require "test_helper"
 
 class DashboardControllerTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   test "GET / returns 200" do
     get root_url
     assert_response :success
@@ -24,6 +26,48 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
   test "shows placeholder when no project configured" do
     get root_url
     assert_select "p", "Work items will appear here"
+  end
+
+  test "enqueues SyncAllJob instead of running synchronously" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    assert_enqueued_with(job: SyncAllJob, args: [project]) do
+      get root_url
+    end
+
+    assert_response :success
+  end
+
+  test "includes turbo_stream_from for project subscription" do
+    Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    get root_url
+    assert_select "turbo-cable-stream-source"
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
+  end
+
+  test "renders cell partials with correct ids" do
+    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    item = project.work_items.create!(
+      branch_name: "feature-test", title: "Feature Test",
+      priority_position: 1, gh_pr_number: 42, gh_pr_state: "open"
+    )
+
+    get root_url
+    assert_select "td#work_item_#{item.id}_tmux"
+    assert_select "td#work_item_#{item.id}_pr"
+    assert_select "td#work_item_#{item.id}_issue"
+    assert_select "td#work_item_#{item.id}_status"
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
 
   test "displays work items in two sections" do

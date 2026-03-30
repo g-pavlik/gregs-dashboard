@@ -1,5 +1,5 @@
 class SyncAllJob < ApplicationJob
-  attr_reader :tmux_sessions
+  include DashboardBroadcaster
 
   def perform(project)
     BranchSyncJob.perform_now(project)
@@ -13,9 +13,20 @@ class SyncAllJob < ApplicationJob
     archive_stale_items(project)
     link_stacks(project)
     schedule_item_syncs(project)
+
+    broadcast_cells(project)
   end
 
   private
+
+  def broadcast_cells(project)
+    project.work_items.active.find_each do |item|
+      broadcast_tmux_cell(project, item, @tmux_sessions)
+      broadcast_pr_cell(project, item)
+      broadcast_issue_cell(project, item)
+      broadcast_status_cell(project, item)
+    end
+  end
 
   def promote_tmux_items(project)
     return if @tmux_sessions.blank?

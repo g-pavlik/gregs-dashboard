@@ -1,0 +1,11 @@
+<%= work_item_cell(item, "issue", class: "py-2 pr-4") do %>
+  <% if item.gh_issue_number %>
+    <% if local_assigns[:github_repo].present? %>
+      <a href="https://github.com/<%= github_repo %>/issues/<%= item.gh_issue_number %>" target="_blank" rel="noopener" class="<%= issue_state_class(item) %> hover:underline" data-testid="issue-link">
+        #<%= item.gh_issue_number %>
+      </a>
+    <% else %>
+      <span class="<%= issue_state_class(item) %>">#<%= item.gh_issue_number %></span>
+    <% end %>
+  <% end %>
+<% end %>
