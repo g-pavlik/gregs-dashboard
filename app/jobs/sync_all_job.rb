@@ -11,6 +11,7 @@ class SyncAllJob < ApplicationJob
 
     archive_stale_items(project)
     link_stacks(project)
+    schedule_item_syncs(project)
   end
 
   private
@@ -29,6 +30,12 @@ class SyncAllJob < ApplicationJob
       next if item.branch_name.present? # keep branch-only items active
 
       item.update!(archived: true)
+    end
+  end
+
+  def schedule_item_syncs(project)
+    project.work_items.active.ranked.each do |item|
+      WorkItemSyncJob.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
     end
   end
 

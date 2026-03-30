@@ -1,0 +1,68 @@
+class WorkItemSyncJob < ApplicationJob
+  def perform(work_item_id)
+    item = WorkItem.find_by(id: work_item_id)
+    return if item.nil? || item.archived? || item.priority_position.nil?
+    return if recently_synced?(item)
+
+    repo = derive_repo(item.project)
+    return if repo.blank?
+
+    sync_pr(item, repo) if item.gh_pr_number.present?
+    sync_issue(item, repo) if item.gh_issue_number.present?
+
+    item.update!(last_synced_at: Time.current)
+
+    reschedule(item)
+  end
+
+  private
+
+  def recently_synced?(item)
+    return false if item.last_synced_at.nil?
+
+    min_interval = [(item.priority_position * 5) - 1, 1].max.minutes
+    item.last_synced_at > min_interval.ago
+  end
+
+  def sync_pr(item, repo)
+    json = `gh pr view #{item.gh_pr_number} --json state,reviewDecision --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    data = parse_json(json)
+    return if data.blank?
+
+    item.gh_pr_state = data["state"]&.downcase
+    item.gh_pr_review_decision = data["reviewDecision"]&.downcase.presence
+  end
+
+  def sync_issue(item, repo)
+    json = `gh issue view #{item.gh_issue_number} --json state --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    data = parse_json(json)
+    return if data.blank?
+
+    item.gh_issue_state = data["state"]&.downcase
+  end
+
+  def reschedule(item)
+    item.reload
+    return if item.archived? || item.priority_position.nil?
+
+    self.class.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
+  end
+
+  def derive_repo(project)
+    path = Shellwords.escape(project.path)
+    url = `git -C #{path} remote get-url origin 2>/dev/null`.strip
+    return nil if url.blank?
+
+    case url
+    when %r{github\.com[:/](.+?)(?:\.git)?$}
+      $1
+    end
+  end
+
+  def parse_json(json)
+    return nil if json.blank?
+    JSON.parse(json)
+  rescue JSON::ParserError
+    nil
+  end
+end

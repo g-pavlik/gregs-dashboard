@@ -1,6 +1,8 @@
 require "test_helper"
 
 class SyncAllJobTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
     @job = SyncAllJob.new
@@ -69,6 +71,39 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
     child_item.reload
     assert_nil child_item.parent
+  end
+
+  test "schedules WorkItemSyncJob for ranked active items" do
+    ranked = @project.work_items.create!(
+      branch_name: "ranked-item",
+      title: "Ranked",
+      gh_pr_number: 1,
+      gh_pr_state: "open",
+      priority_position: 2
+    )
+    @project.work_items.create!(
+      branch_name: "unranked-item",
+      title: "Unranked",
+      gh_pr_number: 2,
+      gh_pr_state: "open",
+      priority_position: nil
+    )
+    @project.work_items.create!(
+      branch_name: "archived-ranked",
+      title: "Archived",
+      gh_pr_number: 3,
+      gh_pr_state: "open",
+      priority_position: 1,
+      archived: true
+    )
+
+    @job.perform(@project)
+
+    assert_enqueued_with(job: WorkItemSyncJob, args: [ranked.id])
+
+    enqueued_item_ids = enqueued_jobs.select { |j| j["job_class"] == "WorkItemSyncJob" }
+      .map { |j| j["arguments"].first }
+    assert_equal [ranked.id], enqueued_item_ids
   end
 
   test "link_stacks ignores items with no matching parent branch" do
