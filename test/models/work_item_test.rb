@@ -79,14 +79,31 @@ class WorkItemTest < ActiveSupport::TestCase
     assert_equal 0, item.importance_score
   end
 
-  test "importance_score increments for branch, worktree, tmux" do
+  test "importance_score weights branch=1, worktree=2, tmux=4" do
     item = WorkItem.create!(project: @project, branch_name: "feat", title: "Branch only")
     assert_equal 1, item.importance_score
 
     item.update!(worktree_path: "/work/feat")
-    assert_equal 2, item.importance_score
+    assert_equal 3, item.importance_score
 
-    assert_equal 3, item.importance_score({ item.id => "feat" })
+    assert_equal 7, item.importance_score({ item.id => "feat" })
+  end
+
+  test "importance_score includes gh_issue_number (+1)" do
+    item = WorkItem.create!(project: @project, title: "Issue only", gh_issue_number: 123)
+    assert_equal 1, item.importance_score
+  end
+
+  test "importance_score includes gh_pr_number (+3)" do
+    item = WorkItem.create!(project: @project, branch_name: "pr-branch", title: "With PR", gh_pr_number: 456)
+    assert_equal 4, item.importance_score  # branch(1) + pr(3)
+  end
+
+  test "importance_score: PR item ranks above bare worktree" do
+    pr_item = WorkItem.create!(project: @project, branch_name: "pr-feat", title: "PR", gh_pr_number: 100)
+    wt_item = WorkItem.create!(project: @project, branch_name: "wt-feat", title: "WT", worktree_path: "/work/wt")
+
+    assert_operator pr_item.importance_score, :>, wt_item.importance_score
   end
 
   test "touching project on save" do
