@@ -24,6 +24,7 @@ class SyncAllJob < ApplicationJob
     )
     # Archive items with no branch, no open issue, and no open PR
     project.work_items.active.find_each do |item|
+      next if item.priority_position.present?
       next if item.branch_name.present? && item.worktree_path.present?
       next if item.gh_issue_state == "open"
       next if item.gh_pr_state == "open"

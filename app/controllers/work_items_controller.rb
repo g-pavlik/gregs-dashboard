@@ -1,6 +1,13 @@
 class WorkItemsController < ApplicationController
   def update
-    @project.work_items.find(params[:id]).update!(title: params[:title])
+    item = @project.work_items.find(params[:id])
+    item.update!(update_params)
     head :ok
+  end
+
+  private
+
+  def update_params
+    params.permit(:title, :archived)
   end
 end

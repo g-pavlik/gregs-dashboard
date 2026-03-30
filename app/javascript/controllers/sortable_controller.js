@@ -50,6 +50,33 @@ export default class extends Controller {
     })
   }
 
+  archive(event) {
+    const row = event.target.closest("tr")
+    const children = this.#childrenOf(row)
+    const rows = [row, ...children]
+    const id = row.dataset.id
+    const token = document.querySelector("meta[name='csrf-token']")?.content
+
+    fetch(`/work_items/${id}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        "X-CSRF-Token": token
+      },
+      body: JSON.stringify({ archived: true })
+    }).then(() => {
+      rows.forEach(r => {
+        r.style.transition = "opacity 300ms ease-out, transform 300ms ease-out"
+        r.style.opacity = "0"
+        r.style.transform = "translateX(20px)"
+      })
+      setTimeout(() => {
+        rows.forEach(r => r.remove())
+        this.#persistOrder()
+      }, 300)
+    })
+  }
+
   moveUp(event) {
     const row = event.target.closest("tr")
     const children = this.#childrenOf(row)
