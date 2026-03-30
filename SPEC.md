@@ -113,25 +113,6 @@ Stacked PRs appear as indented child rows beneath their parent.
 
 Sidebar or top nav to switch between projects. Simple — not over-engineered for v1.
 
-### Markdown/State Export
-
-Endpoint (`GET /dashboard.md`) that returns the current state as markdown, suitable for feeding to Claude or other AI tools. Format:
-
-```markdown
-# Dev Dashboard — 2026-03-28 14:32
-
-## Prioritized
-| # | Title | tmux | PR | Issue | Status |
-|---|---|---|---|---|---|
-
-## Unprioritized
-| Title | tmux | PR | Issue | Status |
-|---|---|---|---|---|
-
-## Archived (last 7 days)
-...
-```
-
 ---
 
 ## Data Flow
@@ -234,7 +215,6 @@ app/
   views/
     dashboard/
       index.html.erb              # Main table
-      show.md.erb                 # Markdown export
 ```
 
 ---
@@ -307,7 +287,6 @@ dashboard/project-#{project.id}-#{project.updated_at}
 ### Where NOT to cache
 
 - Settings drawer (infrequent, user expects fresh data)
-- Markdown export endpoint (should always reflect current state)
 - Webhook/hook endpoints (write-only, no rendering)
 
 ---
