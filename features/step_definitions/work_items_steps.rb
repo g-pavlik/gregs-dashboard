@@ -185,3 +185,60 @@ end
 Then("I should not see a work items table") do
   assert_no_selector "[data-testid='work-items-table']"
 end
+
+# --- Status column steps ---
+
+Given("a prioritized work item {string} with PR state {string} at position {int}") do |title, pr_state, position|
+  @project.work_items.create!(
+    title: title,
+    branch_name: "branch-#{title.parameterize}",
+    gh_pr_number: 99,
+    gh_pr_state: pr_state,
+    priority_position: position
+  )
+end
+
+Given("an unprioritized work item {string} with issue state {string}") do |title, issue_state|
+  @project.work_items.create!(
+    title: title,
+    gh_issue_number: 50,
+    gh_issue_state: issue_state
+  )
+end
+
+Given("an unprioritized work item {string} with branch {string} and PR number {int}") do |title, branch, pr|
+  @project.work_items.create!(
+    title: title,
+    branch_name: branch,
+    gh_pr_number: pr,
+    gh_pr_state: "open"
+  )
+end
+
+Given("an unprioritized work item {string} with branch {string} and worktree {string}") do |title, branch, worktree|
+  @project.work_items.create!(
+    title: title,
+    branch_name: branch,
+    worktree_path: worktree
+  )
+end
+
+Then("I should see status {string} for {string}") do |status, title|
+  item = WorkItem.find_by!(title: title)
+  within "#work_item_#{item.id}_status" do
+    assert_text status
+  end
+end
+
+# --- Importance score sorting steps ---
+
+Then("{string} should appear before {string} in the unprioritized list") do |first_title, second_title|
+  within "[data-testid='unprioritized-list']" do
+    rows = all("[data-testid='work-item-row']")
+    texts = rows.map(&:text)
+    first_idx = texts.index { |t| t.include?(first_title) }
+    second_idx = texts.index { |t| t.include?(second_title) }
+    assert first_idx < second_idx,
+      "Expected '#{first_title}' (row #{first_idx}) before '#{second_title}' (row #{second_idx})"
+  end
+end

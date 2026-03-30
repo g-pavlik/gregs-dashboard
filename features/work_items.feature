@@ -115,6 +115,57 @@ Feature: Work Items
     Then I should see "Keep This Title" as the displayed title
     And the work item title should be "Keep This Title" in the database
 
+  Scenario: Status shows "Merged" for merged PR
+    Given a project exists
+    And a prioritized work item "Done Task" with PR state "merged" at position 1
+    When I visit the dashboard
+    Then I should see status "Merged" for "Done Task"
+
+  Scenario: Status shows "Closed" for closed PR
+    Given a project exists
+    And a prioritized work item "Abandoned" with PR state "closed" at position 1
+    When I visit the dashboard
+    Then I should see status "Closed" for "Abandoned"
+
+  Scenario: Status shows "Closed" for closed issue without PR
+    Given a project exists
+    And an unprioritized work item "Resolved Issue" with issue state "closed"
+    When I visit the dashboard
+    Then I should see status "Closed" for "Resolved Issue"
+
+  Scenario: Status shows "PR Open" for open PR
+    Given a project exists
+    And a prioritized work item "In Review" with branch "feat-review" and PR 5 and issue 10
+    When I visit the dashboard
+    Then I should see status "PR Open" for "In Review"
+
+  Scenario: Status shows "In Progress" for open issue without PR
+    Given a project exists
+    And an unprioritized work item "Active Issue" with issue state "open"
+    When I visit the dashboard
+    Then I should see status "In Progress" for "Active Issue"
+
+  Scenario: Status shows "Branch" for branch-only item
+    Given a project exists
+    And an unprioritized work item "Local Work" with branch "local-branch"
+    When I visit the dashboard
+    Then I should see status "Branch" for "Local Work"
+
+  Scenario: Status shows dash for item with no branch, PR, or issue
+    Given a project exists
+    And an unprioritized work item "Bare Item"
+    When I visit the dashboard
+    Then I should see status "—" for "Bare Item"
+
+  Scenario: Unranked items sort by importance score descending
+    Given a project exists
+    And an unprioritized work item "Branch Only" with branch "feat-a"
+    And an unprioritized work item "Has PR" with branch "feat-b" and PR number 5
+    And an unprioritized work item "Has Worktree" with branch "feat-c" and worktree "/work/feat-c"
+    When I visit the dashboard
+    Then "Has PR" should appear before "Has Worktree" in the unprioritized list
+    And "Has Worktree" should appear before "Branch Only" in the unprioritized list
+
   Scenario: Shows placeholder when no work items
     When I visit the dashboard
     Then I should see "Work items will appear here"
