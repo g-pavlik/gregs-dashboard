@@ -69,6 +69,41 @@ When multiple signals converge on the same issue, they're merged into one WorkIt
 - **No issue:** WorkItem closes when the worktree is removed (branch pruned)
 - Closed items move to an archive view, not deleted
 
+```mermaid
+stateDiagram-v2
+    [*] --> Unranked: Branch/issue/PR discovered
+    Unranked --> Ranked: User prioritizes
+    Ranked --> Unranked: User demotes
+    Ranked --> Done: PR merged/closed or issue closed
+    Unranked --> Done: PR merged/closed or issue closed
+    Done --> Archived: User clicks archive ✓
+    Unranked --> Archived: No branch, no open issue/PR
+    Archived --> Dangling: tmux session still active
+    Dangling --> Archived: Session stopped
+```
+
+```mermaid
+flowchart LR
+    subgraph Sources
+        B[git branch / worktree]
+        I[GitHub issue]
+        P[GitHub PR]
+    end
+
+    subgraph Correlation
+        B -->|"123-feat → #123"| W[WorkItem]
+        I -->|assigned to user| W
+        P -->|closingIssuesReferences| W
+    end
+
+    subgraph Display
+        W --> R[Ranked list]
+        W --> U[Unranked list]
+        W --> A[Archived]
+        A -.->|active tmux| D[Dangling section]
+    end
+```
+
 #### Importance Score (for sorting unranked items)
 
 Below explicitly-prioritized items, unranked items sort by importance:
