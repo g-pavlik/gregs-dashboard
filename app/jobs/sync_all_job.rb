@@ -9,12 +9,24 @@ class SyncAllJob < ApplicationJob
     tmux_job.perform(project)
     @tmux_sessions = tmux_job.tmux_sessions || {}
 
+    promote_tmux_items(project)
     archive_stale_items(project)
     link_stacks(project)
     schedule_item_syncs(project)
   end
 
   private
+
+  def promote_tmux_items(project)
+    return if @tmux_sessions.blank?
+
+    max_position = project.work_items.active.ranked.maximum(:priority_position) || 0
+
+    project.work_items.active.unranked.where(id: @tmux_sessions.keys).find_each do |item|
+      max_position += 1
+      item.update!(priority_position: max_position)
+    end
+  end
 
   def archive_stale_items(project)
     project.work_items.active.where(branch_name: nil).or(

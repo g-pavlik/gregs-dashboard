@@ -106,6 +106,76 @@ class SyncAllJobTest < ActiveSupport::TestCase
     assert_equal [ranked.id], enqueued_item_ids
   end
 
+  test "promotes unranked item with tmux session to bottom of ranked list" do
+    ranked_item = @project.work_items.create!(
+      branch_name: "ranked-feature",
+      title: "Ranked",
+      priority_position: 3,
+      worktree_path: "/work/ranked",
+      gh_pr_state: "open"
+    )
+    unranked_item = @project.work_items.create!(
+      branch_name: "unranked-feature",
+      title: "Unranked with tmux",
+      priority_position: nil,
+      worktree_path: "/work/unranked",
+      gh_pr_state: "open"
+    )
+
+    TmuxSyncJob.define_method(:tmux_sessions) { { unranked_item.id => "session-1" } }
+
+    @job.perform(@project)
+
+    assert_equal 3, ranked_item.reload.priority_position
+    assert_equal 4, unranked_item.reload.priority_position
+  end
+
+  test "does not re-promote already ranked item with tmux session" do
+    ranked_item = @project.work_items.create!(
+      branch_name: "already-ranked",
+      title: "Already ranked",
+      priority_position: 2,
+      worktree_path: "/work/already-ranked",
+      gh_pr_state: "open"
+    )
+
+    TmuxSyncJob.define_method(:tmux_sessions) { { ranked_item.id => "session-1" } }
+
+    @job.perform(@project)
+
+    assert_equal 2, ranked_item.reload.priority_position
+  end
+
+  test "promotes multiple tmux items with sequential positions" do
+    @project.work_items.create!(
+      branch_name: "existing-ranked",
+      title: "Existing",
+      priority_position: 1,
+      gh_pr_state: "open"
+    )
+    item_a = @project.work_items.create!(
+      branch_name: "tmux-a",
+      title: "Tmux A",
+      priority_position: nil,
+      worktree_path: "/work/tmux-a",
+      gh_pr_state: "open"
+    )
+    item_b = @project.work_items.create!(
+      branch_name: "tmux-b",
+      title: "Tmux B",
+      priority_position: nil,
+      worktree_path: "/work/tmux-b",
+      gh_pr_state: "open"
+    )
+
+    TmuxSyncJob.define_method(:tmux_sessions) { { item_a.id => "sess-a", item_b.id => "sess-b" } }
+
+    @job.perform(@project)
+
+    positions = [item_a.reload.priority_position, item_b.reload.priority_position].sort
+    assert_equal [2, 3], positions
+  end
+
   test "link_stacks ignores items with no matching parent branch" do
     @project.work_items.create!(
       branch_name: "feature-orphan",
