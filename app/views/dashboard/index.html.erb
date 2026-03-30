@@ -1,6 +1,7 @@
 <%= turbo_stream_from @project if @project.persisted? %>
 <% if @ranked_items.any? || @unranked_items.any? %>
   <div data-controller="sortable">
+    <div id="dangling-sessions"></div>
     <% if @ranked_items.any? %>
       <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="prioritized-heading">Prioritized</h2>
     <% end %>

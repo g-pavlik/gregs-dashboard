@@ -15,6 +15,7 @@ class SyncAllJob < ApplicationJob
     schedule_item_syncs(project)
 
     broadcast_cells(project)
+    DanglingSessionsJob.perform_now(project, @tmux_sessions)
   end
 
   private

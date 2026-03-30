@@ -2,8 +2,8 @@
 <% is_child = depth > 0 %>
 <% done = work_item_done?(item) %>
 <tr class="border-b border-border-muted<%= ' opacity-50' if done %>" data-testid="work-item-row" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %>>
-  <td class="w-8 py-2 pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child %>>
-    <% unless is_child %>
+  <td class="w-8 py-2 pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child || section == :dangling %>>
+    <% unless is_child || section == :dangling %>
       <div class="flex items-center gap-1">
         <% if done %>
           <button data-action="click->sortable#archive" title="Archive" class="cursor-pointer rounded border border-transparent px-1 leading-none text-state-merged hover:text-text-primary hover:border-border-muted">✓</button>

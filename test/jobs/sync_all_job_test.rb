@@ -219,7 +219,8 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    assert_empty broadcast_calls
+    cell_broadcasts = broadcast_calls.reject { |c| c[:kwargs][:target] == "dangling-sessions" }
+    assert_empty cell_broadcasts
   ensure
     Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to, original)
   end

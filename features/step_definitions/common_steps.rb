@@ -6,6 +6,10 @@ Then("I should see {string}") do |text|
   assert_text text
 end
 
+Then("I should not see {string}") do |text|
+  assert_no_text text
+end
+
 When("I fill in {string} with {string}") do |field, value|
   fill_in field, with: value
 end
