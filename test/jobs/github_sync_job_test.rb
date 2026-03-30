@@ -100,6 +100,79 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal "open", item.gh_issue_state
   end
 
+  test "discovers issue from branch prefix when issue is not assigned to me" do
+    @project.work_items.create!(branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export For Imaging")
+
+    issue_view_json = { "number" => 7736, "title" => "PDF export for imaging", "state" => "OPEN" }.to_json
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("remote get-url")
+        "git@github.com:Org/repo.git"
+      elsif cmd.include?("gh pr list")
+        "[]"
+      elsif cmd.include?("gh issue list")
+        "[]"  # issue not assigned to @me
+      elsif cmd.include?("gh issue view 7736")
+        issue_view_json
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    item = @project.work_items.find_by(branch_name: "7736-pdf-export-for-imaging")
+    assert_equal 7736, item.gh_issue_number
+    assert_equal "open", item.gh_issue_state
+  end
+
+  test "does not overwrite existing issue link when discovering from branch prefix" do
+    @project.work_items.create!(
+      branch_name: "7736-pdf-export-for-imaging",
+      title: "Pdf Export",
+      gh_issue_number: 100,
+      gh_issue_state: "open"
+    )
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("remote get-url")
+        "git@github.com:Org/repo.git"
+      elsif cmd.include?("gh pr list")
+        "[]"
+      elsif cmd.include?("gh issue list")
+        "[]"
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    item = @project.work_items.find_by(branch_name: "7736-pdf-export-for-imaging")
+    assert_equal 100, item.gh_issue_number
+  end
+
+  test "skips branch prefix issue discovery for non-numeric branch prefixes" do
+    @project.work_items.create!(branch_name: "refactor-pdf-export-cycle", title: "Refactor")
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("remote get-url")
+        "git@github.com:Org/repo.git"
+      elsif cmd.include?("gh pr list")
+        "[]"
+      elsif cmd.include?("gh issue list")
+        "[]"
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    item = @project.work_items.find_by(branch_name: "refactor-pdf-export-cycle")
+    assert_nil item.gh_issue_number
+  end
+
   test "skips when no remote origin" do
     @job.define_singleton_method(:`) do |cmd|
       ""

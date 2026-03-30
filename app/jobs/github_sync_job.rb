@@ -5,6 +5,7 @@ class GithubSyncJob < ApplicationJob
 
     sync_prs(project, repo)
     sync_issues(project, repo)
+    discover_issues_from_branches(project, repo)
   end
 
   private
@@ -21,7 +22,7 @@ class GithubSyncJob < ApplicationJob
   end
 
   def sync_prs(project, repo)
-    json = `gh pr list --author @me --state open --limit 10 --json number,title,state,reviewDecision,baseRefName,headRefName,closingIssuesReferences --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    json = `gh pr list --author @me --state open --limit 100 --json number,title,state,reviewDecision,baseRefName,headRefName,closingIssuesReferences --repo #{Shellwords.escape(repo)} 2>/dev/null`
     prs = parse_json(json)
 
     prs.each do |pr|
@@ -37,7 +38,7 @@ class GithubSyncJob < ApplicationJob
   end
 
   def sync_issues(project, repo)
-    json = `gh issue list --assignee @me --state open --limit 10 --json number,title,state --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    json = `gh issue list --assignee @me --state open --limit 100 --json number,title,state --repo #{Shellwords.escape(repo)} 2>/dev/null`
     issues = parse_json(json)
 
     issues.each do |issue|
@@ -67,6 +68,22 @@ class GithubSyncJob < ApplicationJob
     project.work_items.where("branch_name LIKE ?", "#{issue_number}-%").first
   end
 
+  def discover_issues_from_branches(project, repo)
+    project.work_items.active.where(gh_issue_number: nil).where.not(branch_name: nil).find_each do |item|
+      issue_number = item.branch_name[/\A(\d+)-/, 1]&.to_i
+      next unless issue_number
+
+      json = `gh issue view #{issue_number} --json number,state --repo #{Shellwords.escape(repo)} 2>/dev/null`
+      issue = parse_json_object(json)
+      next if issue.blank?
+
+      item.update!(
+        gh_issue_number: issue["number"],
+        gh_issue_state: issue["state"]&.downcase
+      )
+    end
+  end
+
   def link_closing_issues(item, closing_refs)
     return if closing_refs.blank?
 
@@ -82,5 +99,12 @@ class GithubSyncJob < ApplicationJob
     JSON.parse(json)
   rescue JSON::ParserError
     []
+  end
+
+  def parse_json_object(json)
+    return nil if json.blank?
+    JSON.parse(json)
+  rescue JSON::ParserError
+    nil
   end
 end
