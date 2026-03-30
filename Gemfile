@@ -63,4 +63,6 @@ group :test do
   gem "capybara"
   gem "capybara-playwright-driver"
   gem "playwright-ruby-client"
+  gem "cucumber-rails", require: false
+  gem "database_cleaner-active_record"
 end
