@@ -9,6 +9,7 @@ class WorkItemSyncJob < ApplicationJob
 
     sync_pr(item, repo) if item.gh_pr_number.present?
     sync_issue(item, repo) if item.gh_issue_number.present?
+    discover_merged_pr(item, repo) if item.branch_name.present? && item.gh_pr_number.blank? && item.gh_issue_number.blank?
 
     item.update!(last_synced_at: Time.current)
 
@@ -57,6 +58,23 @@ class WorkItemSyncJob < ApplicationJob
     when %r{github\.com[:/](.+?)(?:\.git)?$}
       $1
     end
+  end
+
+  def discover_merged_pr(item, repo)
+    branch = Shellwords.escape(item.branch_name)
+    main_branch = item.project.main_branch
+    return if main_branch.blank?
+
+    main = Shellwords.escape(main_branch)
+    json = `gh pr list --head #{branch} --state merged --base #{main} --json number,state --limit 1 --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    data = parse_json(json)
+    return if data.blank?
+
+    pr = data.first
+    return if pr.blank?
+
+    item.gh_pr_number = pr["number"]
+    item.gh_pr_state = pr["state"]&.downcase
   end
 
   def parse_json(json)

@@ -15,6 +15,11 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
       priority_position: 1
     )
     @job = WorkItemSyncJob.new
+    @main_branch_unstub = nil
+  end
+
+  teardown do
+    @main_branch_unstub&.call
   end
 
   test "updates PR and issue state from GitHub" do
@@ -105,6 +110,51 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     end
   end
 
+  test "discovers merged PR for branch-only item with no issue" do
+    item = @project.work_items.create!(
+      branch_name: "feature-branch",
+      title: "Branch Only",
+      gh_pr_number: nil,
+      gh_pr_state: nil,
+      gh_issue_number: nil,
+      gh_issue_state: nil,
+      priority_position: 1
+    )
+
+    pr_list_json = [{ "number" => 99, "state" => "MERGED" }].to_json
+    stub_gh_calls(pr_list_json: pr_list_json)
+    stub_main_branch("main")
+
+    @job.perform(item.id)
+
+    item.reload
+    assert_equal 99, item.gh_pr_number
+    assert_equal "merged", item.gh_pr_state
+    assert_not_nil item.last_synced_at
+  end
+
+  test "does not discover PR when no merged PR exists" do
+    item = @project.work_items.create!(
+      branch_name: "feature-branch",
+      title: "Branch Only",
+      gh_pr_number: nil,
+      gh_pr_state: nil,
+      gh_issue_number: nil,
+      gh_issue_state: nil,
+      priority_position: 1
+    )
+
+    stub_gh_calls(pr_list_json: "[]")
+    stub_main_branch("main")
+
+    @job.perform(item.id)
+
+    item.reload
+    assert_nil item.gh_pr_number
+    assert_nil item.gh_pr_state
+    assert_not_nil item.last_synced_at
+  end
+
   test "handles invalid JSON from gh gracefully" do
     stub_gh_calls(pr_json: "not json", issue_json: "also not json")
 
@@ -119,10 +169,18 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
   private
 
-  def stub_gh_calls(pr_json: nil, issue_json: nil)
+  def stub_main_branch(branch)
+    original = Project.instance_method(:main_branch)
+    Project.define_method(:main_branch) { branch }
+    @main_branch_unstub = -> { Project.define_method(:main_branch, original) }
+  end
+
+  def stub_gh_calls(pr_json: nil, issue_json: nil, pr_list_json: nil)
     @job.define_singleton_method(:`) do |cmd|
       if cmd.include?("gh pr view")
         pr_json || ""
+      elsif cmd.include?("gh pr list")
+        pr_list_json || ""
       elsif cmd.include?("gh issue view")
         issue_json || ""
       elsif cmd.include?("remote get-url")
