@@ -6,6 +6,7 @@ export default class extends Controller {
 
   connect() {
     this.dragging = false
+    this.dragCancelled = false
 
     const options = {
       group: "work-items",
@@ -13,19 +14,29 @@ export default class extends Controller {
       handle: "[data-drag-handle]",
       onStart: () => { this.dragging = true },
       onEnd: (evt) => {
+        const wasCancelled = this.dragCancelled
         this.dragging = false
-        this.#onEnd(evt)
+        this.dragCancelled = false
+        if (!wasCancelled) this.#onEnd(evt)
       }
     }
 
     this.prioritizedSortable = Sortable.create(this.prioritizedTarget, options)
     this.unprioritizedSortable = Sortable.create(this.unprioritizedTarget, options)
 
-    // Suppress Turbo morph while dragging or animating
-    this.morphGuard = (event) => {
-      if (this.dragging || this.animating) {
-        event.preventDefault()
+    // Cancel drag and allow morph when a refresh arrives mid-drag
+    this.refreshGuard = () => {
+      if (this.dragging) {
+        this.dragCancelled = true
+        this.#cancelActiveDrag()
+        this.#showFlash("Drag cancelled — list updated")
       }
+    }
+    document.addEventListener("turbo:before-render", this.refreshGuard)
+
+    // Suppress morph during FLIP animations (brief, let it queue)
+    this.morphGuard = (event) => {
+      if (this.animating) event.preventDefault()
     }
     document.addEventListener("turbo:before-morph-element", this.morphGuard)
   }
@@ -33,6 +44,7 @@ export default class extends Controller {
   disconnect() {
     this.prioritizedSortable?.destroy()
     this.unprioritizedSortable?.destroy()
+    document.removeEventListener("turbo:before-render", this.refreshGuard)
     document.removeEventListener("turbo:before-morph-element", this.morphGuard)
   }
 
@@ -234,6 +246,23 @@ export default class extends Controller {
       },
       body: JSON.stringify({ ids })
     })
+  }
+
+  #cancelActiveDrag() {
+    // SortableJS listens for pointerup/touchend to finalize — dispatch to cancel
+    document.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }))
+    document.dispatchEvent(new Event("touchend", { bubbles: true }))
+  }
+
+  #showFlash(message) {
+    const flash = document.createElement("div")
+    flash.textContent = message
+    flash.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded bg-surface-header text-white text-sm shadow-lg transition-opacity duration-300"
+    document.body.appendChild(flash)
+    setTimeout(() => {
+      flash.style.opacity = "0"
+      setTimeout(() => flash.remove(), 300)
+    }, 2000)
   }
 
   #updateButtons(row, section) {
