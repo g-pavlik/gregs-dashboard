@@ -34,9 +34,12 @@ export default class extends Controller {
     }
     document.addEventListener("turbo:before-render", this.refreshGuard)
 
-    // Suppress morph during FLIP animations (brief, let it queue)
+    // When a morph arrives during FLIP animation: suppress, overlay, re-request
     this.morphGuard = (event) => {
-      if (this.animating) event.preventDefault()
+      if (this.animating && !this.pendingRefresh) {
+        event.preventDefault()
+        this.pendingRefresh = true
+      }
     }
     document.addEventListener("turbo:before-morph-element", this.morphGuard)
   }
@@ -180,6 +183,7 @@ export default class extends Controller {
 
     if (pending === 0) {
       this.animating = false
+      if (this.pendingRefresh) return this.#refreshWithOverlay()
       if (afterAnimate) afterAnimate()
       return
     }
@@ -201,6 +205,7 @@ export default class extends Controller {
         pending--
         if (pending === 0) {
           this.animating = false
+          if (this.pendingRefresh) return this.#refreshWithOverlay()
           if (afterAnimate) afterAnimate()
         }
       }
@@ -246,6 +251,50 @@ export default class extends Controller {
       },
       body: JSON.stringify({ ids })
     })
+  }
+
+  #refreshWithOverlay() {
+    this.pendingRefresh = false
+    this.#showFlash("Syncing latest changes\u2026")
+    this.#showOverlay()
+
+    // Remove overlay after morph completes
+    const cleanup = () => {
+      this.#removeOverlay()
+      document.removeEventListener("turbo:render", cleanup)
+    }
+    document.addEventListener("turbo:render", cleanup)
+
+    Turbo.visit(window.location, { action: "replace" })
+  }
+
+  #showOverlay() {
+    if (this.overlay) return
+    this.overlay = document.createElement("div")
+    this.overlay.id = "sortable-overlay"
+    this.overlay.innerHTML = `
+      <div class="flex items-center justify-center h-full">
+        <svg class="animate-spin h-6 w-6 text-text-secondary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+        </svg>
+      </div>
+    `
+    Object.assign(this.overlay.style, {
+      position: "absolute",
+      inset: "0",
+      zIndex: "30",
+      backgroundColor: "oklch(0.97 0.003 260 / 0.7)",
+      backdropFilter: "blur(1px)",
+      borderRadius: "0.25rem"
+    })
+    this.element.style.position = "relative"
+    this.element.appendChild(this.overlay)
+  }
+
+  #removeOverlay() {
+    this.overlay?.remove()
+    this.overlay = null
   }
 
   #cancelActiveDrag() {
