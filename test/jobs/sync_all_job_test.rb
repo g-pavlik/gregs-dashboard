@@ -176,8 +176,8 @@ class SyncAllJobTest < ActiveSupport::TestCase
     assert_equal [2, 3], positions
   end
 
-  test "broadcasts cells for all active items after sync" do
-    item = @project.work_items.create!(
+  test "broadcasts refresh after sync" do
+    @project.work_items.create!(
       branch_name: "feature-a",
       title: "Feature A",
       gh_pr_number: 10,
@@ -186,43 +186,17 @@ class SyncAllJobTest < ActiveSupport::TestCase
       worktree_path: "/work/feature-a"
     )
 
-    broadcast_calls = []
-    original = Turbo::StreamsChannel.method(:broadcast_replace_to)
-    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to) do |*args, **kwargs|
-      broadcast_calls << { args: args, kwargs: kwargs }
+    refresh_count = 0
+    original = Turbo::StreamsChannel.method(:broadcast_refresh_to)
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to) do |*args, **kwargs|
+      refresh_count += 1
     end
 
     @job.perform(@project)
 
-    targets = broadcast_calls.map { |c| c[:kwargs][:target] }
-    assert_includes targets, "work_item_#{item.id}_tmux"
-    assert_includes targets, "work_item_#{item.id}_pr"
-    assert_includes targets, "work_item_#{item.id}_issue"
-    assert_includes targets, "work_item_#{item.id}_status"
+    assert_equal 1, refresh_count
   ensure
-    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to, original)
-  end
-
-  test "does not broadcast for archived items" do
-    @project.work_items.create!(
-      branch_name: "archived-feature",
-      title: "Archived",
-      archived: true,
-      priority_position: nil
-    )
-
-    broadcast_calls = []
-    original = Turbo::StreamsChannel.method(:broadcast_replace_to)
-    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to) do |*args, **kwargs|
-      broadcast_calls << { args: args, kwargs: kwargs }
-    end
-
-    @job.perform(@project)
-
-    cell_broadcasts = broadcast_calls.reject { |c| c[:kwargs][:target] == "dangling-sessions" }
-    assert_empty cell_broadcasts
-  ensure
-    Turbo::StreamsChannel.define_singleton_method(:broadcast_replace_to, original)
+    Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to, original)
   end
 
   test "link_stacks ignores items with no matching parent branch" do

@@ -237,11 +237,13 @@ Given("an archived work item {string} with worktree {string}") do |title, worktr
 end
 
 When("dangling sessions are checked") do
+  # Stub TmuxSyncJob to return sessions for archived items with worktrees
   archived_with_worktree = @project.work_items.where(archived: true).where.not(worktree_path: nil)
-  tmux_sessions = archived_with_worktree.each_with_object({}) { |item, h| h[item.id] = "session-#{item.id}" }
-  DanglingSessionsJob.perform_now(@project, tmux_sessions)
-  # Wait for Turbo Stream broadcast to arrive
-  assert_selector "#dangling-sessions table", wait: 5
+  fake_sessions = archived_with_worktree.each_with_object({}) { |item, h| h[item.id] = "session-#{item.id}" }
+  TmuxSyncJob.define_method(:perform) { |_project| }
+  TmuxSyncJob.define_method(:tmux_sessions) { fake_sessions }
+  # Revisit so the controller picks up tmux data
+  visit root_path
 end
 
 Then("the dangling list should have {int} work item(s)") do |count|

@@ -2,7 +2,7 @@ class WorkItemsController < ApplicationController
   def update
     item = @project.work_items.find(params[:id])
     item.update!(update_params)
-    DanglingSessionsJob.perform_later(@project) if item.archived?
+    Turbo::StreamsChannel.broadcast_refresh_to(@project) if item.archived?
     head :ok
   end
 

@@ -1,6 +1,4 @@
 class WorkItemSyncJob < ApplicationJob
-  include DashboardBroadcaster
-
   def perform(work_item_id)
     item = WorkItem.find_by(id: work_item_id)
     return if item.nil? || item.archived? || item.priority_position.nil?
@@ -13,21 +11,14 @@ class WorkItemSyncJob < ApplicationJob
     sync_issue(item, repo) if item.gh_issue_number.present?
     discover_merged_pr(item, repo) if item.branch_name.present? && item.gh_pr_number.blank? && item.gh_issue_number.blank?
 
-    changed_fields = item.changes.keys
+    changed = item.changed?
     item.update!(last_synced_at: Time.current)
 
-    broadcast_changed_cells(item, changed_fields)
+    Turbo::StreamsChannel.broadcast_refresh_to(item.project) if changed
     reschedule(item)
   end
 
   private
-
-  def broadcast_changed_cells(item, changed_fields)
-    project = item.project
-    broadcast_pr_cell(project, item) if (changed_fields & %w[gh_pr_state gh_pr_review_decision gh_pr_number]).any?
-    broadcast_issue_cell(project, item) if (changed_fields & %w[gh_issue_state gh_issue_number]).any?
-    broadcast_status_cell(project, item) if (changed_fields & %w[gh_pr_state gh_issue_state gh_pr_number]).any?
-  end
 
   def recently_synced?(item)
     return false if item.last_synced_at.nil?

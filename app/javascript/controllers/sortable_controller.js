@@ -5,20 +5,35 @@ export default class extends Controller {
   static targets = ["prioritized", "unprioritized"]
 
   connect() {
+    this.dragging = false
+
     const options = {
       group: "work-items",
       animation: 150,
       handle: "[data-drag-handle]",
-      onEnd: this.#onEnd.bind(this)
+      onStart: () => { this.dragging = true },
+      onEnd: (evt) => {
+        this.dragging = false
+        this.#onEnd(evt)
+      }
     }
 
     this.prioritizedSortable = Sortable.create(this.prioritizedTarget, options)
     this.unprioritizedSortable = Sortable.create(this.unprioritizedTarget, options)
+
+    // Suppress Turbo morph while dragging or animating
+    this.morphGuard = (event) => {
+      if (this.dragging || this.animating) {
+        event.preventDefault()
+      }
+    }
+    document.addEventListener("turbo:before-morph-element", this.morphGuard)
   }
 
   disconnect() {
     this.prioritizedSortable?.destroy()
     this.unprioritizedSortable?.destroy()
+    document.removeEventListener("turbo:before-morph-element", this.morphGuard)
   }
 
   promote(event) {
@@ -126,6 +141,8 @@ export default class extends Controller {
   // FLIP animation: snapshot positions, mutate DOM, animate from old to new
   // afterAnimate is called once the slide finishes (used to defer button swaps)
   #animate(rows, mutate, afterAnimate) {
+    this.animating = true
+
     // First: capture current positions
     const firstRects = new Map()
     rows.forEach(r => firstRects.set(r, r.getBoundingClientRect()))
@@ -150,6 +167,7 @@ export default class extends Controller {
     })
 
     if (pending === 0) {
+      this.animating = false
       if (afterAnimate) afterAnimate()
       return
     }
@@ -169,7 +187,10 @@ export default class extends Controller {
         r.style.backgroundColor = ""
         r.removeEventListener("transitionend", onEnd)
         pending--
-        if (pending === 0 && afterAnimate) afterAnimate()
+        if (pending === 0) {
+          this.animating = false
+          if (afterAnimate) afterAnimate()
+        }
       }
       r.addEventListener("transitionend", onEnd)
     })

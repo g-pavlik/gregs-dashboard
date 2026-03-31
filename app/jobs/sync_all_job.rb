@@ -1,6 +1,4 @@
 class SyncAllJob < ApplicationJob
-  include DashboardBroadcaster
-
   def perform(project)
     BranchSyncJob.perform_now(project)
     GithubSyncJob.perform_now(project)
@@ -14,20 +12,13 @@ class SyncAllJob < ApplicationJob
     link_stacks(project)
     schedule_item_syncs(project)
 
-    broadcast_cells(project)
-    DanglingSessionsJob.perform_now(project, @tmux_sessions)
-    schedule_dangling_check(project)
+    broadcast_refresh(project)
   end
 
   private
 
-  def broadcast_cells(project)
-    project.work_items.active.find_each do |item|
-      broadcast_tmux_cell(project, item, @tmux_sessions)
-      broadcast_pr_cell(project, item)
-      broadcast_issue_cell(project, item)
-      broadcast_status_cell(project, item)
-    end
+  def broadcast_refresh(project)
+    Turbo::StreamsChannel.broadcast_refresh_to(project)
   end
 
   def promote_tmux_items(project)
@@ -63,11 +54,6 @@ class SyncAllJob < ApplicationJob
     project.work_items.active.ranked.each do |item|
       WorkItemSyncJob.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
     end
-  end
-
-  def schedule_dangling_check(project)
-    has_dangling = project.work_items.where(archived: true).where.not(worktree_path: nil).exists?
-    DanglingSessionsJob.set(wait: 1.minute).perform_later(project) if has_dangling
   end
 
   def link_stacks(project)

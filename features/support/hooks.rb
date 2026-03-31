@@ -8,11 +8,13 @@ After do
 end
 
 Before("@dangling_sessions") do
-  @original_dangling_perform = DanglingSessionsJob.instance_method(:perform)
+  @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
+  @original_tmux_sessions = TmuxSyncJob.instance_method(:tmux_sessions)
 end
 
 After("@dangling_sessions") do
-  DanglingSessionsJob.define_method(:perform, @original_dangling_perform) if @original_dangling_perform
+  TmuxSyncJob.define_method(:perform, @original_tmux_perform) if @original_tmux_perform
+  TmuxSyncJob.define_method(:tmux_sessions, @original_tmux_sessions) if @original_tmux_sessions
 end
 
 Before("@stub_github_repo") do
