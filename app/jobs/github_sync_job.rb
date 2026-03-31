@@ -4,6 +4,7 @@ class GithubSyncJob < ApplicationJob
     return if repo.blank?
 
     sync_prs(project, repo)
+    discover_prs_from_branches(project, repo)
     sync_issues(project, repo)
     discover_issues_from_branches(project, repo)
   end
@@ -66,6 +67,23 @@ class GithubSyncJob < ApplicationJob
 
     # Match by branch prefix (e.g. "123-foo" → issue #123)
     project.work_items.where("branch_name LIKE ?", "#{issue_number}-%").first
+  end
+
+  def discover_prs_from_branches(project, repo)
+    project.work_items.active.where(gh_pr_number: nil).where.not(branch_name: nil).find_each do |item|
+      branch = Shellwords.escape(item.branch_name)
+      json = `gh pr list --head #{branch} --state all --limit 1 --json number,state,reviewDecision,baseRefName,closingIssuesReferences --repo #{Shellwords.escape(repo)} 2>/dev/null`
+      prs = parse_json(json)
+      pr = prs.first
+      next if pr.blank?
+
+      item.gh_pr_number = pr["number"]
+      item.gh_pr_state = pr["state"]&.downcase
+      item.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
+      item.gh_pr_base_branch = pr["baseRefName"]
+      link_closing_issues(item, pr["closingIssuesReferences"])
+      item.save!
+    end
   end
 
   def discover_issues_from_branches(project, repo)
