@@ -1,4 +1,5 @@
 <% depth = local_assigns.fetch(:depth, 0) %>
+<% cache [item, tmux_sessions[item.id], local_assigns[:github_repo], section, depth] do %>
 <% is_child = depth > 0 %>
 <% done = work_item_done?(item) %>
 <tr class="border-b border-border-muted<%= ' opacity-50' if done %>" data-testid="work-item-row" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %>>
@@ -36,3 +37,4 @@
   <%= render "cell_issue", item: item, github_repo: local_assigns[:github_repo] %>
   <%= render "cell_status", item: item %>
 </tr>
+<% end %>
