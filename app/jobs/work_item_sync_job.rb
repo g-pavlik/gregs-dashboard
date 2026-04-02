@@ -7,7 +7,10 @@ class WorkItemSyncJob < ApplicationJob
     repo = derive_repo(item.project)
     return if repo.blank?
 
-    sync_pr(item, repo) if item.gh_pr_number.present?
+    if item.gh_pr_number.present?
+      sync_pr(item, repo)
+      sync_review_threads(item, repo)
+    end
     sync_issue(item, repo) if item.gh_issue_number.present?
     discover_merged_pr(item, repo) if item.branch_name.present? && item.gh_pr_number.blank? && item.gh_issue_number.blank?
 
@@ -50,6 +53,17 @@ class WorkItemSyncJob < ApplicationJob
     return if item.archived? || item.priority_position.nil?
 
     self.class.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
+  end
+
+  def sync_review_threads(item, repo)
+    owner, name = repo.split("/", 2)
+    query = "{ repository(owner: \"#{owner}\", name: \"#{name}\") { pullRequest(number: #{item.gh_pr_number}) { reviewThreads(first: 100) { nodes { isResolved } } } } }"
+    json = `gh api graphql -f query=#{Shellwords.escape(query)} 2>/dev/null`
+    data = parse_json(json)
+    return if data.blank?
+
+    threads = data.dig("data", "repository", "pullRequest", "reviewThreads", "nodes") || []
+    item.gh_pr_review_thread_count = threads.count { |t| !t["isResolved"] }
   end
 
   def derive_checks_state(rollup)

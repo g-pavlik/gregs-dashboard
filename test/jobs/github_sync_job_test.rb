@@ -186,6 +186,57 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal 0, @project.work_items.count
   end
 
+  test "syncs unresolved review thread count via GraphQL" do
+    @project.work_items.create!(
+      branch_name: "feat-a", title: "Feature A",
+      gh_pr_number: 10, gh_pr_state: "open"
+    )
+    @project.work_items.create!(
+      branch_name: "feat-b", title: "Feature B",
+      gh_pr_number: 20, gh_pr_state: "open"
+    )
+
+    graphql_response = {
+      "data" => {
+        "repository" => {
+          "pr10" => {
+            "number" => 10,
+            "reviewThreads" => { "nodes" => [
+              { "isResolved" => false },
+              { "isResolved" => true }
+            ] }
+          },
+          "pr20" => {
+            "number" => 20,
+            "reviewThreads" => { "nodes" => [
+              { "isResolved" => false },
+              { "isResolved" => false }
+            ] }
+          }
+        }
+      }
+    }.to_json
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("remote get-url")
+        "git@github.com:Org/repo.git"
+      elsif cmd.include?("gh api graphql")
+        graphql_response
+      elsif cmd.include?("gh pr list")
+        "[]"
+      elsif cmd.include?("gh issue list")
+        "[]"
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    assert_equal 1, @project.work_items.find_by(gh_pr_number: 10).gh_pr_review_thread_count
+    assert_equal 2, @project.work_items.find_by(gh_pr_number: 20).gh_pr_review_thread_count
+  end
+
   test "handles invalid JSON gracefully" do
     @job.define_singleton_method(:`) do |cmd|
       if cmd.include?("remote get-url")

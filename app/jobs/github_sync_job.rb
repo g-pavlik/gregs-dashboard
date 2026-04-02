@@ -5,6 +5,7 @@ class GithubSyncJob < ApplicationJob
 
     sync_prs(project, repo)
     discover_prs_from_branches(project, repo)
+    sync_review_threads(project, repo)
     sync_issues(project, repo)
     discover_issues_from_branches(project, repo)
   end
@@ -36,6 +37,28 @@ class GithubSyncJob < ApplicationJob
       item.gh_pr_checks_state = derive_checks_state(pr["statusCheckRollup"])
       link_closing_issues(item, pr["closingIssuesReferences"])
       item.save!
+    end
+  end
+
+  def sync_review_threads(project, repo)
+    items = project.work_items.active.where.not(gh_pr_number: nil)
+    return if items.empty?
+
+    owner, name = repo.split("/", 2)
+    aliases = items.map { |item| "pr#{item.gh_pr_number}: pullRequest(number: #{item.gh_pr_number}) { number reviewThreads(first: 100) { nodes { isResolved } } }" }
+    query = "{ repository(owner: \"#{owner}\", name: \"#{name}\") { #{aliases.join(" ")} } }"
+    json = `gh api graphql -f query=#{Shellwords.escape(query)} 2>/dev/null`
+    data = parse_json_object(json)
+    return if data.blank?
+
+    repo_data = data.dig("data", "repository") || {}
+    items.each do |item|
+      pr_data = repo_data["pr#{item.gh_pr_number}"]
+      next if pr_data.blank?
+
+      threads = pr_data.dig("reviewThreads", "nodes") || []
+      count = threads.count { |t| !t["isResolved"] }
+      item.update!(gh_pr_review_thread_count: count)
     end
   end
 

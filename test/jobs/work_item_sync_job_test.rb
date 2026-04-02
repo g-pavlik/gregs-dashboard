@@ -59,6 +59,32 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_not_includes pr_view_cmd, "reviewThreads", "reviewThreads is not supported by gh pr view"
   end
 
+  test "updates unresolved review thread count via GraphQL" do
+    graphql_response = {
+      "data" => {
+        "repository" => {
+          "pullRequest" => {
+            "reviewThreads" => { "nodes" => [
+              { "isResolved" => false },
+              { "isResolved" => true },
+              { "isResolved" => false }
+            ] }
+          }
+        }
+      }
+    }.to_json
+
+    pr_json = { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json, graphql_json: graphql_response)
+
+    @job.perform(@item.id)
+
+    @item.reload
+    assert_equal 2, @item.gh_pr_review_thread_count
+  end
+
   test "updates checks state to success when all checks pass" do
     pr_json = {
       "state" => "OPEN",
@@ -309,9 +335,11 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     @main_branch_unstub = -> { Project.define_method(:main_branch, original) }
   end
 
-  def stub_gh_calls(pr_json: nil, issue_json: nil, pr_list_json: nil)
+  def stub_gh_calls(pr_json: nil, issue_json: nil, pr_list_json: nil, graphql_json: nil)
     @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("gh pr view")
+      if cmd.include?("gh api graphql")
+        graphql_json || ""
+      elsif cmd.include?("gh pr view")
         pr_json || ""
       elsif cmd.include?("gh pr list")
         pr_list_json || ""

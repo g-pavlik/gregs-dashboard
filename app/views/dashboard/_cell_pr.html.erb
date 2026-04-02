@@ -17,5 +17,8 @@
     <% if item.gh_pr_review_decision.present? %>
       <div class="text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></div>
     <% end %>
+    <% if item.gh_pr_review_thread_count&.positive? %>
+      <div class="text-xs text-state-closed"><%= item.gh_pr_review_thread_count %> unresolved</div>
+    <% end %>
   <% end %>
 <% end %>
