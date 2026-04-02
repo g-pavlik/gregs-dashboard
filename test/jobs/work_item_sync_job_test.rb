@@ -225,6 +225,22 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_equal "Lint", @item.gh_pr_checks_failed
   end
 
+  test "deduplicates checks by name keeping latest entry" do
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [
+        { "name" => "check-boxes", "status" => "COMPLETED", "conclusion" => "FAILURE" },
+        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" },
+        { "name" => "check-boxes", "status" => "COMPLETED", "conclusion" => "SUCCESS" }
+      ] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
+    @job.perform(@item.id)
+    @item.reload
+    assert_equal "success", @item.gh_pr_checks_state
+    assert_nil @item.gh_pr_checks_failed
+  end
+
   test "updates checks state to pending when checks are running" do
     stub_client(
       pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [

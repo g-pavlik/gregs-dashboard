@@ -107,10 +107,15 @@ class GithubSyncJob < ApplicationJob
     contexts = rollup.is_a?(Array) ? rollup : rollup&.dig("contexts")
     return {} if contexts.blank?
 
-    failed = contexts.select { |c| c["conclusion"]&.downcase == "failure" }.map { |c| c["name"] }
+    # Deduplicate by name — keep the latest (last) entry for each check
+    by_name = {}
+    contexts.each { |c| by_name[c["name"]] = c }
+    checks = by_name.values
+
+    failed = checks.select { |c| c["conclusion"]&.downcase == "failure" }.map { |c| c["name"] }
     state = if failed.any?
               "failure"
-            elsif contexts.any? { |c| c["status"]&.downcase != "completed" }
+            elsif checks.any? { |c| c["status"]&.downcase != "completed" }
               "pending"
             else
               "success"
