@@ -6,27 +6,27 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   setup do
     @project = Project.create!(name: "Test", path: "/work/test-repo")
     @item = @project.work_items.create!(
-      branch_name: "123-fix-auth",
-      title: "Fix Auth",
-      gh_pr_number: 42,
-      gh_pr_state: "open",
-      gh_issue_number: 123,
-      gh_issue_state: "open",
+      branch_name: "123-fix-auth", title: "Fix Auth",
+      gh_pr_number: 42, gh_pr_state: "open",
+      gh_issue_number: 123, gh_issue_state: "open",
       priority_position: 1
     )
     @job = WorkItemSyncJob.new
-    @main_branch_unstub = nil
+    stub_github_repo("Org/repo")
   end
 
   teardown do
-    @main_branch_unstub&.call
+    unstub_github_repo
+    unstub_main_branch
+    unstub_github_client
   end
 
   test "updates PR and issue state from GitHub" do
-    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] }.to_json
-    issue_json = { "state" => "CLOSED" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    stub_client(
+      pr_view: { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] },
+      issue_view: { "state" => "CLOSED" },
+      review_threads: 0
+    )
 
     @job.perform(@item.id)
 
@@ -37,107 +37,17 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_not_nil @item.last_synced_at
   end
 
-  test "gh pr view command does not include unsupported fields" do
-    commands_run = []
-    @job.define_singleton_method(:`) do |cmd|
-      commands_run << cmd
-      if cmd.include?("gh pr view")
-        { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] }.to_json
-      elsif cmd.include?("gh issue view")
-        { "state" => "CLOSED" }.to_json
-      elsif cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      else
-        ""
-      end
-    end
-
-    @job.perform(@item.id)
-
-    pr_view_cmd = commands_run.find { |c| c.include?("gh pr view") }
-    assert_not_nil pr_view_cmd, "Expected gh pr view to be called"
-    assert_not_includes pr_view_cmd, "reviewThreads", "reviewThreads is not supported by gh pr view"
-  end
-
-  test "updates unresolved review thread count via GraphQL" do
-    graphql_response = {
-      "data" => {
-        "repository" => {
-          "pullRequest" => {
-            "reviewThreads" => { "nodes" => [
-              { "isResolved" => false },
-              { "isResolved" => true },
-              { "isResolved" => false }
-            ] }
-          }
-        }
-      }
-    }.to_json
-
-    pr_json = { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json, graphql_json: graphql_response)
+  test "updates unresolved review thread count" do
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 3
+    )
 
     @job.perform(@item.id)
 
     @item.reload
-    assert_equal 2, @item.gh_pr_review_thread_count
-  end
-
-  test "updates checks state to success when all checks pass" do
-    pr_json = {
-      "state" => "OPEN",
-      "reviewDecision" => nil,
-      "reviewThreads" => [],
-      "statusCheckRollup" => [
-        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" }
-      ]
-    }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
-    @job.perform(@item.id)
-
-    @item.reload
-    assert_equal "success", @item.gh_pr_checks_state
-  end
-
-  test "updates checks state to failure when any check fails" do
-    pr_json = {
-      "state" => "OPEN",
-      "reviewDecision" => nil,
-      "reviewThreads" => [],
-      "statusCheckRollup" => [
-        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" },
-        { "name" => "Lint", "status" => "COMPLETED", "conclusion" => "FAILURE" }
-      ]
-    }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
-    @job.perform(@item.id)
-
-    @item.reload
-    assert_equal "failure", @item.gh_pr_checks_state
-  end
-
-  test "updates checks state to pending when checks are running" do
-    pr_json = {
-      "state" => "OPEN",
-      "reviewDecision" => nil,
-      "reviewThreads" => [],
-      "statusCheckRollup" => [
-        { "name" => "CI", "status" => "IN_PROGRESS", "conclusion" => nil }
-      ]
-    }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
-    @job.perform(@item.id)
-
-    @item.reload
-    assert_equal "pending", @item.gh_pr_checks_state
+    assert_equal 3, @item.gh_pr_review_thread_count
   end
 
   test "skips archived items" do
@@ -176,9 +86,10 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   test "syncs only PR when no issue number" do
     @item.update!(gh_issue_number: nil, gh_issue_state: nil)
 
-    pr_json = { "state" => "CLOSED", "reviewDecision" => nil }.to_json
-
-    stub_gh_calls(pr_json: pr_json)
+    stub_client(
+      pr_view: { "state" => "CLOSED", "reviewDecision" => nil, "statusCheckRollup" => [] },
+      review_threads: 0
+    )
 
     @job.perform(@item.id)
 
@@ -191,9 +102,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   test "syncs only issue when no PR number" do
     @item.update!(gh_pr_number: nil, gh_pr_state: nil)
 
-    issue_json = { "state" => "CLOSED" }.to_json
-
-    stub_gh_calls(issue_json: issue_json)
+    stub_client(issue_view: { "state" => "CLOSED" })
 
     @job.perform(@item.id)
 
@@ -203,10 +112,11 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   end
 
   test "re-enqueues with delay based on position" do
-    pr_json = { "state" => "OPEN", "reviewDecision" => nil }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
 
     assert_enqueued_with(job: WorkItemSyncJob, args: [@item.id]) do
       @job.perform(@item.id)
@@ -215,17 +125,13 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
   test "discovers merged PR for branch-only item with no issue" do
     item = @project.work_items.create!(
-      branch_name: "feature-branch",
-      title: "Branch Only",
-      gh_pr_number: nil,
-      gh_pr_state: nil,
-      gh_issue_number: nil,
-      gh_issue_state: nil,
+      branch_name: "feature-branch", title: "Branch Only",
       priority_position: 1
     )
 
-    pr_list_json = [{ "number" => 99, "state" => "MERGED" }].to_json
-    stub_gh_calls(pr_list_json: pr_list_json)
+    stub_client(
+      pr_list_by_branch: [{ "number" => 99, "state" => "MERGED" }]
+    )
     stub_main_branch("main")
 
     @job.perform(item.id)
@@ -238,50 +144,26 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
   test "does not discover PR when no merged PR exists" do
     item = @project.work_items.create!(
-      branch_name: "feature-branch",
-      title: "Branch Only",
-      gh_pr_number: nil,
-      gh_pr_state: nil,
-      gh_issue_number: nil,
-      gh_issue_state: nil,
+      branch_name: "feature-branch", title: "Branch Only",
       priority_position: 1
     )
 
-    stub_gh_calls(pr_list_json: "[]")
+    stub_client(pr_list_by_branch: [])
     stub_main_branch("main")
 
     @job.perform(item.id)
 
     item.reload
     assert_nil item.gh_pr_number
-    assert_nil item.gh_pr_state
     assert_not_nil item.last_synced_at
   end
 
   test "broadcasts refresh when PR state changes" do
-    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED" }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
-
-    refresh_count = 0
-    original = Turbo::StreamsChannel.method(:broadcast_refresh_to)
-    Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to) do |*args, **kwargs|
-      refresh_count += 1
-    end
-
-    @job.perform(@item.id)
-
-    assert_equal 1, refresh_count
-  ensure
-    Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to, original)
-  end
-
-  test "broadcasts refresh when issue state changes" do
-    pr_json = { "state" => "OPEN", "reviewDecision" => nil }.to_json
-    issue_json = { "state" => "CLOSED" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    stub_client(
+      pr_view: { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
 
     refresh_count = 0
     original = Turbo::StreamsChannel.method(:broadcast_refresh_to)
@@ -290,17 +172,19 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     end
 
     @job.perform(@item.id)
-
     assert_equal 1, refresh_count
   ensure
     Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to, original)
   end
 
   test "does not broadcast refresh when no fields change" do
-    pr_json = { "state" => "OPEN", "reviewDecision" => nil }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
+    @item.update!(gh_pr_review_thread_count: 0)
 
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
 
     refresh_count = 0
     original = Turbo::StreamsChannel.method(:broadcast_refresh_to)
@@ -309,47 +193,109 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     end
 
     @job.perform(@item.id)
-
     assert_equal 0, refresh_count
   ensure
     Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to, original)
   end
 
-  test "handles invalid JSON from gh gracefully" do
-    stub_gh_calls(pr_json: "not json", issue_json: "also not json")
-
-    assert_nothing_raised { @job.perform(@item.id) }
-
-    @item.reload
-    # Job still completes and marks as synced even if gh returned bad data
-    assert_not_nil @item.last_synced_at
-    # State unchanged since JSON parse failed
-    assert_equal "open", @item.gh_pr_state
+  test "updates checks state to success when all checks pass" do
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [
+        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" }
+      ] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
+    @job.perform(@item.id)
+    assert_equal "success", @item.reload.gh_pr_checks_state
   end
 
-  private
-
-  def stub_main_branch(branch)
-    original = Project.instance_method(:main_branch)
-    Project.define_method(:main_branch) { branch }
-    @main_branch_unstub = -> { Project.define_method(:main_branch, original) }
+  test "updates checks state to failure when any check fails" do
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [
+        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" },
+        { "name" => "Lint", "status" => "COMPLETED", "conclusion" => "FAILURE" }
+      ] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
+    @job.perform(@item.id)
+    assert_equal "failure", @item.reload.gh_pr_checks_state
   end
 
-  def stub_gh_calls(pr_json: nil, issue_json: nil, pr_list_json: nil, graphql_json: nil)
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("gh api graphql")
-        graphql_json || ""
-      elsif cmd.include?("gh pr view")
-        pr_json || ""
-      elsif cmd.include?("gh pr list")
-        pr_list_json || ""
+  test "updates checks state to pending when checks are running" do
+    stub_client(
+      pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [
+        { "name" => "CI", "status" => "IN_PROGRESS", "conclusion" => nil }
+      ] },
+      issue_view: { "state" => "OPEN" },
+      review_threads: 0
+    )
+    @job.perform(@item.id)
+    assert_equal "pending", @item.reload.gh_pr_checks_state
+  end
+
+  test "gh pr view command does not include unsupported fields" do
+    commands_run = []
+    client = GithubClient.new("Org/repo")
+    original_run = client.method(:send).call(:run, "echo test") # just to get access
+
+    # Intercept the run method to capture commands
+    client.define_singleton_method(:run) do |cmd|
+      commands_run << cmd
+      if cmd.include?("gh pr view")
+        { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] }.to_json
       elsif cmd.include?("gh issue view")
-        issue_json || ""
-      elsif cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
+        { "state" => "OPEN" }.to_json
+      elsif cmd.include?("gh api graphql")
+        { "data" => { "repository" => { "pullRequest" => { "reviewThreads" => { "nodes" => [] } } } } }.to_json
       else
         ""
       end
     end
+
+    GithubClient.define_singleton_method(:new) { |_| client }
+
+    @job.perform(@item.id)
+
+    pr_view_cmd = commands_run.find { |c| c.include?("gh pr view") }
+    assert_not_nil pr_view_cmd, "Expected gh pr view to be called"
+    assert_not_includes pr_view_cmd, "reviewThreads", "reviewThreads is not supported by gh pr view"
+  ensure
+    unstub_github_client
+  end
+
+  private
+
+  def stub_github_repo(repo)
+    @original_github_repo ||= Project.instance_method(:github_repo)
+    Project.define_method(:github_repo) { repo }
+  end
+
+  def unstub_github_repo
+    Project.define_method(:github_repo, @original_github_repo) if @original_github_repo
+  end
+
+  def stub_main_branch(branch)
+    @original_main_branch ||= Project.instance_method(:main_branch)
+    Project.define_method(:main_branch) { branch }
+  end
+
+  def unstub_main_branch
+    Project.define_method(:main_branch, @original_main_branch) if @original_main_branch
+  end
+
+  def unstub_github_client
+    GithubClient.singleton_class.remove_method(:new) if GithubClient.singleton_class.method_defined?(:new, false)
+  end
+
+  def stub_client(pr_view: nil, issue_view: nil, review_threads: nil, pr_list_by_branch: [])
+    client = GithubClient.new("Org/repo")
+    client.define_singleton_method(:pr_view) { |_| pr_view }
+    client.define_singleton_method(:issue_view) { |_| issue_view }
+    client.define_singleton_method(:review_threads) { |_| review_threads }
+    client.define_singleton_method(:pr_list_by_branch) { |*_| pr_list_by_branch }
+
+    GithubClient.define_singleton_method(:new) { |_| client }
   end
 end

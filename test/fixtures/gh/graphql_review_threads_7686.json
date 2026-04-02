@@ -1,0 +1,22 @@
+{
+    "data": {
+        "repository": {
+            "pullRequest": {
+                "number": 7686,
+                "reviewThreads": {
+                    "nodes": [
+                        {
+                            "isResolved": false
+                        },
+                        {
+                            "isResolved": true
+                        },
+                        {
+                            "isResolved": true
+                        }
+                    ]
+                }
+            }
+        }
+    }
+}

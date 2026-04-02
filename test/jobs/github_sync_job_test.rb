@@ -4,42 +4,30 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   setup do
     @project = Project.create!(name: "Test", path: "/work/test-repo")
     @job = GithubSyncJob.new
+    stub_github_repo("Org/repo")
+  end
+
+  teardown do
+    unstub_github_repo
+    GithubClient.singleton_class.remove_method(:new) if GithubClient.singleton_class.method_defined?(:new, false)
   end
 
   test "creates work items from PRs matching branches" do
-    # Pre-existing branch item
     @project.work_items.create!(branch_name: "123-fix-auth", title: "Fix Auth")
 
-    pr_json = [
-      {
-        "number" => 42,
-        "title" => "Fix auth flow",
-        "state" => "OPEN",
-        "reviewDecision" => "APPROVED",
-        "baseRefName" => "main",
-        "headRefName" => "123-fix-auth",
-        "closingIssuesReferences" => [{ "number" => 123, "state" => "OPEN" }],
-        "statusCheckRollup" => [
-          { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" }
-        ]
-      }
-    ].to_json
-
-    issue_json = [
-      { "number" => 123, "title" => "Auth is broken", "state" => "OPEN" }
-    ].to_json
-
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      elsif cmd.include?("gh pr list")
-        pr_json
-      elsif cmd.include?("gh issue list")
-        issue_json
-      else
-        ""
-      end
-    end
+    stub_client(
+      pr_list_open: [
+        {
+          "number" => 42, "title" => "Fix auth flow", "state" => "OPEN",
+          "reviewDecision" => "APPROVED", "baseRefName" => "main",
+          "headRefName" => "123-fix-auth",
+          "closingIssuesReferences" => [{ "number" => 123, "state" => "OPEN" }],
+          "statusCheckRollup" => [{ "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" }]
+        }
+      ],
+      issue_list_open: [{ "number" => 123, "title" => "Auth is broken", "state" => "OPEN" }],
+      review_threads_batch: { 42 => 0 }
+    )
 
     @job.perform(@project)
 
@@ -53,21 +41,9 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   end
 
   test "creates standalone work items for orphan issues" do
-    issue_json = [
-      { "number" => 99, "title" => "Standalone issue", "state" => "OPEN" }
-    ].to_json
-
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "https://github.com/Org/repo.git"
-      elsif cmd.include?("gh pr list")
-        "[]"
-      elsif cmd.include?("gh issue list")
-        issue_json
-      else
-        ""
-      end
-    end
+    stub_client(
+      issue_list_open: [{ "number" => 99, "title" => "Standalone issue", "state" => "OPEN" }]
+    )
 
     @job.perform(@project)
 
@@ -81,21 +57,9 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   test "matches issues to branches by prefix" do
     @project.work_items.create!(branch_name: "99-some-feature", title: "Some Feature")
 
-    issue_json = [
-      { "number" => 99, "title" => "Feature request", "state" => "OPEN" }
-    ].to_json
-
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      elsif cmd.include?("gh pr list")
-        "[]"
-      elsif cmd.include?("gh issue list")
-        issue_json
-      else
-        ""
-      end
-    end
+    stub_client(
+      issue_list_open: [{ "number" => 99, "title" => "Feature request", "state" => "OPEN" }]
+    )
 
     @job.perform(@project)
 
@@ -107,21 +71,9 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   test "discovers issue from branch prefix when issue is not assigned to me" do
     @project.work_items.create!(branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export For Imaging")
 
-    issue_view_json = { "number" => 7736, "title" => "PDF export for imaging", "state" => "OPEN" }.to_json
-
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      elsif cmd.include?("gh pr list")
-        "[]"
-      elsif cmd.include?("gh issue list")
-        "[]"  # issue not assigned to @me
-      elsif cmd.include?("gh issue view 7736")
-        issue_view_json
-      else
-        ""
-      end
-    end
+    stub_client(
+      issue_view: { "number" => 7736, "state" => "OPEN" }
+    )
 
     @job.perform(@project)
 
@@ -132,23 +84,11 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
   test "does not overwrite existing issue link when discovering from branch prefix" do
     @project.work_items.create!(
-      branch_name: "7736-pdf-export-for-imaging",
-      title: "Pdf Export",
-      gh_issue_number: 100,
-      gh_issue_state: "open"
+      branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export",
+      gh_issue_number: 100, gh_issue_state: "open"
     )
 
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      elsif cmd.include?("gh pr list")
-        "[]"
-      elsif cmd.include?("gh issue list")
-        "[]"
-      else
-        ""
-      end
-    end
+    stub_client
 
     @job.perform(@project)
 
@@ -159,17 +99,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   test "skips branch prefix issue discovery for non-numeric branch prefixes" do
     @project.work_items.create!(branch_name: "refactor-pdf-export-cycle", title: "Refactor")
 
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      elsif cmd.include?("gh pr list")
-        "[]"
-      elsif cmd.include?("gh issue list")
-        "[]"
-      else
-        ""
-      end
-    end
+    stub_client
 
     @job.perform(@project)
 
@@ -178,58 +108,20 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   end
 
   test "skips when no remote origin" do
-    @job.define_singleton_method(:`) do |cmd|
-      ""
-    end
+    unstub_github_repo
+    stub_github_repo(nil)
 
     assert_nothing_raised { @job.perform(@project) }
     assert_equal 0, @project.work_items.count
   end
 
   test "syncs unresolved review thread count via GraphQL" do
-    @project.work_items.create!(
-      branch_name: "feat-a", title: "Feature A",
-      gh_pr_number: 10, gh_pr_state: "open"
-    )
-    @project.work_items.create!(
-      branch_name: "feat-b", title: "Feature B",
-      gh_pr_number: 20, gh_pr_state: "open"
-    )
+    @project.work_items.create!(branch_name: "feat-a", title: "Feature A", gh_pr_number: 10, gh_pr_state: "open")
+    @project.work_items.create!(branch_name: "feat-b", title: "Feature B", gh_pr_number: 20, gh_pr_state: "open")
 
-    graphql_response = {
-      "data" => {
-        "repository" => {
-          "pr10" => {
-            "number" => 10,
-            "reviewThreads" => { "nodes" => [
-              { "isResolved" => false },
-              { "isResolved" => true }
-            ] }
-          },
-          "pr20" => {
-            "number" => 20,
-            "reviewThreads" => { "nodes" => [
-              { "isResolved" => false },
-              { "isResolved" => false }
-            ] }
-          }
-        }
-      }
-    }.to_json
-
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      elsif cmd.include?("gh api graphql")
-        graphql_response
-      elsif cmd.include?("gh pr list")
-        "[]"
-      elsif cmd.include?("gh issue list")
-        "[]"
-      else
-        ""
-      end
-    end
+    stub_client(
+      review_threads_batch: { 10 => 1, 20 => 2 }
+    )
 
     @job.perform(@project)
 
@@ -237,15 +129,26 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal 2, @project.work_items.find_by(gh_pr_number: 20).gh_pr_review_thread_count
   end
 
-  test "handles invalid JSON gracefully" do
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("remote get-url")
-        "git@github.com:Org/repo.git"
-      else
-        "not valid json"
-      end
-    end
+  private
 
-    assert_nothing_raised { @job.perform(@project) }
+  def stub_github_repo(repo)
+    @original_github_repo ||= Project.instance_method(:github_repo)
+    Project.define_method(:github_repo) { repo }
+  end
+
+  def unstub_github_repo
+    Project.define_method(:github_repo, @original_github_repo) if @original_github_repo
+  end
+
+  def stub_client(pr_list_open: [], issue_list_open: [], review_threads_batch: {},
+                  pr_list_by_branch: [], issue_view: nil)
+    client = GithubClient.new("Org/repo")
+    client.define_singleton_method(:pr_list_open) { pr_list_open }
+    client.define_singleton_method(:issue_list_open) { issue_list_open }
+    client.define_singleton_method(:review_threads_batch) { |_| review_threads_batch }
+    client.define_singleton_method(:pr_list_by_branch) { |*_| pr_list_by_branch }
+    client.define_singleton_method(:issue_view) { |_| issue_view }
+
+    GithubClient.define_singleton_method(:new) { |_| client }
   end
 end

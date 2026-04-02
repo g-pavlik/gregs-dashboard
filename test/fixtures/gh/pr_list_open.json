@@ -1,0 +1,875 @@
+[
+    {
+        "baseRefName": "master",
+        "closingIssuesReferences": [
+            {
+                "id": "I_kwDOJwXp0c73O3BY",
+                "number": 7816,
+                "repository": {
+                    "id": "R_kgDOJwXp0Q",
+                    "name": "rails-core",
+                    "owner": {
+                        "id": "O_kgDOCCgYMg",
+                        "login": "Filial-Health"
+                    }
+                },
+                "url": "https://github.com/Filial-Health/rails-core/issues/7816"
+            }
+        ],
+        "headRefName": "7816-dynamic-inserts-permission-fix",
+        "number": 7908,
+        "reviewDecision": "REVIEW_REQUIRED",
+        "state": "OPEN",
+        "statusCheckRollup": [
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:19Z",
+                "conclusion": "FAILURE",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020895/job/69711386019",
+                "name": "check-boxes",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "misc"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:19:11Z",
+                "conclusion": "SKIPPED",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905064551/job/69711548659",
+                "name": "create-review-app",
+                "startedAt": "2026-04-02T14:19:11Z",
+                "status": "COMPLETED",
+                "workflowName": "Heroku Review App on Label"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:24:00Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020777/job/69711385790",
+                "name": "tests",
+                "startedAt": "2026-04-02T14:18:51Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:19:42Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905014986/job/69711368575",
+                "name": "Analyze (javascript-typescript)",
+                "startedAt": "2026-04-02T14:18:09Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:20Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020711/job/69711385920",
+                "name": "author to PR",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "assigns"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:51Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020939/job/69711385881",
+                "name": "rubocop",
+                "startedAt": "2026-04-02T14:18:14Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:56Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020748/job/69711385951",
+                "name": "brakeman",
+                "startedAt": "2026-04-02T14:18:16Z",
+                "status": "COMPLETED",
+                "workflowName": "security"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:20:31Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905014986/job/69711368595",
+                "name": "Analyze (ruby)",
+                "startedAt": "2026-04-02T14:18:08Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:24:55Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020777/job/69711385965",
+                "name": "system_tests",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:42Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020939/job/69711385828",
+                "name": "erblint",
+                "startedAt": "2026-04-02T14:18:14Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:20:23Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020777/job/69711385927",
+                "name": "seeds_and_annotations",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:50Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020939/job/69711385970",
+                "name": "eslint",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:19:24Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020777/job/69711385841",
+                "name": "migrations",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:18:38Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23905020939/job/69711385858",
+                "name": "stylelint",
+                "startedAt": "2026-04-02T14:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:19:14Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitStream.cm",
+                "startedAt": "2026-04-02T14:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T14:19:09Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitstream/estimated_time_to_review",
+                "startedAt": "2026-04-02T14:19:01Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            }
+        ],
+        "title": "[Bugfix] Gate dynamic inserts on clinical_view instead of account_edit"
+    },
+    {
+        "baseRefName": "master",
+        "closingIssuesReferences": [],
+        "headRefName": "7821-save-rasterized-pdf-metadata",
+        "number": 7906,
+        "reviewDecision": "REVIEW_REQUIRED",
+        "state": "OPEN",
+        "statusCheckRollup": [
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:20Z",
+                "conclusion": "FAILURE",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808621/job/69696706030",
+                "name": "rubocop",
+                "startedAt": "2026-04-02T12:39:52Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:39:50Z",
+                "conclusion": "SKIPPED",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808633/job/69696706557",
+                "name": "create-review-app",
+                "startedAt": "2026-04-02T12:39:50Z",
+                "status": "COMPLETED",
+                "workflowName": "Heroku Review App on Label"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:45:14Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808617/job/69696706051",
+                "name": "tests",
+                "startedAt": "2026-04-02T12:40:00Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:41:11Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900806608/job/69696701598",
+                "name": "Analyze (javascript-typescript)",
+                "startedAt": "2026-04-02T12:39:50Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:39:57Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808619/job/69696705933",
+                "name": "check-boxes",
+                "startedAt": "2026-04-02T12:39:52Z",
+                "status": "COMPLETED",
+                "workflowName": "misc"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:34Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808620/job/69696705975",
+                "name": "brakeman",
+                "startedAt": "2026-04-02T12:39:53Z",
+                "status": "COMPLETED",
+                "workflowName": "security"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:42:02Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900806608/job/69696701589",
+                "name": "Analyze (ruby)",
+                "startedAt": "2026-04-02T12:39:50Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:46:48Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808617/job/69696706194",
+                "name": "system_tests",
+                "startedAt": "2026-04-02T12:39:53Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:15Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808621/job/69696706023",
+                "name": "erblint",
+                "startedAt": "2026-04-02T12:39:52Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:41:41Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808617/job/69696706078",
+                "name": "seeds_and_annotations",
+                "startedAt": "2026-04-02T12:39:52Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:20Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808621/job/69696706018",
+                "name": "eslint",
+                "startedAt": "2026-04-02T12:39:53Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:41:15Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808617/job/69696706089",
+                "name": "migrations",
+                "startedAt": "2026-04-02T12:39:53Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:18Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23900808621/job/69696706013",
+                "name": "stylelint",
+                "startedAt": "2026-04-02T12:39:52Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:48Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitStream.cm",
+                "startedAt": "2026-04-02T12:40:03Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:40:58Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitstream/estimated_time_to_review",
+                "startedAt": "2026-04-02T12:40:51Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            }
+        ],
+        "title": "[Feature]: Extract text from uploaded PDFs via ActiveStorage analyzer"
+    },
+    {
+        "baseRefName": "master",
+        "closingIssuesReferences": [],
+        "headRefName": "7826-refactor-component",
+        "number": 7905,
+        "reviewDecision": "REVIEW_REQUIRED",
+        "state": "OPEN",
+        "statusCheckRollup": [
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:09:25Z",
+                "conclusion": "FAILURE",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649235/job/69692728682",
+                "name": "check-boxes",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "misc"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:10:16Z",
+                "conclusion": "SKIPPED",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899686073/job/69692853460",
+                "name": "create-review-app",
+                "startedAt": "2026-04-02T12:10:17Z",
+                "status": "COMPLETED",
+                "workflowName": "Heroku Review App on Label"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:14:06Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649258/job/69692728766",
+                "name": "tests",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:10:39Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899647628/job/69692726104",
+                "name": "Analyze (javascript-typescript)",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:09:24Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649196/job/69692728721",
+                "name": "author to PR",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "assigns"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:09:52Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649219/job/69692728757",
+                "name": "rubocop",
+                "startedAt": "2026-04-02T12:09:20Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:10:02Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649206/job/69692728643",
+                "name": "brakeman",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "security"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:11:33Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899647628/job/69692726093",
+                "name": "Analyze (ruby)",
+                "startedAt": "2026-04-02T12:09:18Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:16:28Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649258/job/69692728742",
+                "name": "system_tests",
+                "startedAt": "2026-04-02T12:09:20Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:09:50Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649219/job/69692728767",
+                "name": "erblint",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:11:04Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649258/job/69692728748",
+                "name": "seeds_and_annotations",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:09:45Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649219/job/69692728769",
+                "name": "eslint",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:10:36Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649258/job/69692728750",
+                "name": "migrations",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:09:43Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899649219/job/69692728749",
+                "name": "stylelint",
+                "startedAt": "2026-04-02T12:09:19Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:10:21Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitStream.cm",
+                "startedAt": "2026-04-02T12:09:21Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:10:16Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitstream/estimated_time_to_review",
+                "startedAt": "2026-04-02T12:10:08Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            }
+        ],
+        "title": "[Refactor]: Extract duplicated result/analyte table cells"
+    },
+    {
+        "baseRefName": "master",
+        "closingIssuesReferences": [
+            {
+                "id": "I_kwDOJwXp0c74q_fA",
+                "number": 7857,
+                "repository": {
+                    "id": "R_kgDOJwXp0Q",
+                    "name": "rails-core",
+                    "owner": {
+                        "id": "O_kgDOCCgYMg",
+                        "login": "Filial-Health"
+                    }
+                },
+                "url": "https://github.com/Filial-Health/rails-core/issues/7857"
+            }
+        ],
+        "headRefName": "7857-gender-reveal-enable-pdf-link",
+        "number": 7904,
+        "reviewDecision": "REVIEW_REQUIRED",
+        "state": "OPEN",
+        "statusCheckRollup": [
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:18Z",
+                "conclusion": "FAILURE",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978276/job/69693855750",
+                "name": "check-boxes",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "misc"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:11Z",
+                "conclusion": "SKIPPED",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978238/job/69693855679",
+                "name": "create-review-app",
+                "startedAt": "2026-04-02T12:18:11Z",
+                "status": "COMPLETED",
+                "workflowName": "Heroku Review App on Label"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:23:02Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978252/job/69693855612",
+                "name": "tests",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:19:41Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899976192/job/69693851432",
+                "name": "Analyze (javascript-typescript)",
+                "startedAt": "2026-04-02T12:18:11Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:48Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978245/job/69693855724",
+                "name": "rubocop",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:49Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978266/job/69693855408",
+                "name": "brakeman",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "security"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:20:33Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899976192/job/69693851457",
+                "name": "Analyze (ruby)",
+                "startedAt": "2026-04-02T12:18:11Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:25:49Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978252/job/69693855634",
+                "name": "system_tests",
+                "startedAt": "2026-04-02T12:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:47Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978245/job/69693855780",
+                "name": "erblint",
+                "startedAt": "2026-04-02T12:18:15Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:20:18Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978252/job/69693855705",
+                "name": "seeds_and_annotations",
+                "startedAt": "2026-04-02T12:18:21Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:39Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978245/job/69693855738",
+                "name": "eslint",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:19:23Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978252/job/69693855614",
+                "name": "migrations",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:18:35Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23899978245/job/69693855751",
+                "name": "stylelint",
+                "startedAt": "2026-04-02T12:18:13Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:22:20Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitStream.cm",
+                "startedAt": "2026-04-02T12:21:20Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T12:22:15Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitstream/estimated_time_to_review",
+                "startedAt": "2026-04-02T12:22:08Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            }
+        ],
+        "title": "[Bugfix] Gender reveal enables PDF link and unblurs value without refresh"
+    },
+    {
+        "baseRefName": "master",
+        "closingIssuesReferences": [],
+        "headRefName": "6787-patient-portal",
+        "number": 7901,
+        "reviewDecision": "REVIEW_REQUIRED",
+        "state": "OPEN",
+        "statusCheckRollup": [
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:39:42Z",
+                "conclusion": "SKIPPED",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896453199/job/69682267906",
+                "name": "create-review-app",
+                "startedAt": "2026-04-02T10:39:42Z",
+                "status": "COMPLETED",
+                "workflowName": "Heroku Review App on Label"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:43:51Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421204/job/69682161842",
+                "name": "tests",
+                "startedAt": "2026-04-02T10:38:50Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:40:22Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896420003/job/69682161443",
+                "name": "Analyze (javascript-typescript)",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:38:54Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421261/job/69682161801",
+                "name": "author to PR",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "assigns"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:39:22Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421198/job/69682161752",
+                "name": "rubocop",
+                "startedAt": "2026-04-02T10:38:50Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:38:55Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421246/job/69682161997",
+                "name": "check-boxes",
+                "startedAt": "2026-04-02T10:38:50Z",
+                "status": "COMPLETED",
+                "workflowName": "misc"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:43:56Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896601747/job/69682747687",
+                "name": "check-boxes",
+                "startedAt": "2026-04-02T10:43:53Z",
+                "status": "COMPLETED",
+                "workflowName": "misc"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:39:30Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421195/job/69682161806",
+                "name": "brakeman",
+                "startedAt": "2026-04-02T10:38:50Z",
+                "status": "COMPLETED",
+                "workflowName": "security"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:40:56Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896420003/job/69682161474",
+                "name": "Analyze (ruby)",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "CodeQL"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:45:47Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421204/job/69682161863",
+                "name": "system_tests",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:39:20Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421198/job/69682161744",
+                "name": "erblint",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:40:41Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421204/job/69682161858",
+                "name": "seeds_and_annotations",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:39:17Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421198/job/69682161719",
+                "name": "eslint",
+                "startedAt": "2026-04-02T10:38:50Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:40:05Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421204/job/69682161791",
+                "name": "migrations",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "CI"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:39:15Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://github.com/Filial-Health/rails-core/actions/runs/23896421198/job/69682161724",
+                "name": "stylelint",
+                "startedAt": "2026-04-02T10:38:49Z",
+                "status": "COMPLETED",
+                "workflowName": "linters"
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:52:52Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitStream.cm",
+                "startedAt": "2026-04-02T10:51:57Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            },
+            {
+                "__typename": "CheckRun",
+                "completedAt": "2026-04-02T10:52:47Z",
+                "conclusion": "SUCCESS",
+                "detailsUrl": "https://docs.gitstream.cm/examples/",
+                "name": "gitstream/estimated_time_to_review",
+                "startedAt": "2026-04-02T10:52:41Z",
+                "status": "COMPLETED",
+                "workflowName": ""
+            }
+        ],
+        "title": "[Improvement] Add missing fields to patient portal sonogram result cards"
+    }
+]

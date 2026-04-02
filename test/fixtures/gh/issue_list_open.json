@@ -1,0 +1,27 @@
+[
+    {
+        "number": 7885,
+        "state": "OPEN",
+        "title": "[Bug]: CHC Report is never marked as downloaded when even one result triggers an exception"
+    },
+    {
+        "number": 7876,
+        "state": "OPEN",
+        "title": "[Bug]:  ET-138 CHC issues on prod"
+    },
+    {
+        "number": 7868,
+        "state": "OPEN",
+        "title": "[Refactor] Extract shared report cell partial for patient portal results"
+    },
+    {
+        "number": 7867,
+        "state": "OPEN",
+        "title": "[Task]:  ivf and in_progress in Cycle preamble in PDF"
+    },
+    {
+        "number": 7855,
+        "state": "OPEN",
+        "title": "[Improvement] Add aria-label to icon-only links in patient portal results views"
+    }
+]

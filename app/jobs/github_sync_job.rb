@@ -1,31 +1,21 @@
 class GithubSyncJob < ApplicationJob
   def perform(project)
-    repo = derive_repo(project)
+    repo = project.github_repo
     return if repo.blank?
 
-    sync_prs(project, repo)
-    discover_prs_from_branches(project, repo)
-    sync_review_threads(project, repo)
-    sync_issues(project, repo)
-    discover_issues_from_branches(project, repo)
+    client = GithubClient.new(repo)
+
+    sync_prs(project, client)
+    discover_prs_from_branches(project, client)
+    sync_review_threads(project, client)
+    sync_issues(project, client)
+    discover_issues_from_branches(project, client)
   end
 
   private
 
-  def derive_repo(project)
-    path = Shellwords.escape(project.path)
-    url = `git -C #{path} remote get-url origin 2>/dev/null`.strip
-    return nil if url.blank?
-
-    case url
-    when %r{github\.com[:/](.+?)(?:\.git)?$}
-      $1
-    end
-  end
-
-  def sync_prs(project, repo)
-    json = `gh pr list --author @me --state open --limit 100 --json number,title,state,reviewDecision,baseRefName,headRefName,closingIssuesReferences,statusCheckRollup --repo #{Shellwords.escape(repo)} 2>/dev/null`
-    prs = parse_json(json)
+  def sync_prs(project, client)
+    prs = client.pr_list_open
 
     prs.each do |pr|
       item = project.work_items.find_or_initialize_by(branch_name: pr["headRefName"])
@@ -40,31 +30,21 @@ class GithubSyncJob < ApplicationJob
     end
   end
 
-  def sync_review_threads(project, repo)
+  def sync_review_threads(project, client)
     items = project.work_items.active.where.not(gh_pr_number: nil)
     return if items.empty?
 
-    owner, name = repo.split("/", 2)
-    aliases = items.map { |item| "pr#{item.gh_pr_number}: pullRequest(number: #{item.gh_pr_number}) { number reviewThreads(first: 100) { nodes { isResolved } } }" }
-    query = "{ repository(owner: \"#{owner}\", name: \"#{name}\") { #{aliases.join(" ")} } }"
-    json = `gh api graphql -f query=#{Shellwords.escape(query)} 2>/dev/null`
-    data = parse_json_object(json)
-    return if data.blank?
+    pr_numbers = items.pluck(:gh_pr_number)
+    counts = client.review_threads_batch(pr_numbers)
 
-    repo_data = data.dig("data", "repository") || {}
     items.each do |item|
-      pr_data = repo_data["pr#{item.gh_pr_number}"]
-      next if pr_data.blank?
-
-      threads = pr_data.dig("reviewThreads", "nodes") || []
-      count = threads.count { |t| !t["isResolved"] }
-      item.update!(gh_pr_review_thread_count: count)
+      count = counts[item.gh_pr_number]
+      item.update!(gh_pr_review_thread_count: count) unless count.nil?
     end
   end
 
-  def sync_issues(project, repo)
-    json = `gh issue list --assignee @me --state open --limit 100 --json number,title,state --repo #{Shellwords.escape(repo)} 2>/dev/null`
-    issues = parse_json(json)
+  def sync_issues(project, client)
+    issues = client.issue_list_open
 
     issues.each do |issue|
       item = find_item_for_issue(project, issue["number"])
@@ -85,19 +65,15 @@ class GithubSyncJob < ApplicationJob
   end
 
   def find_item_for_issue(project, issue_number)
-    # Match by existing gh_issue_number
     item = project.work_items.find_by(gh_issue_number: issue_number)
     return item if item
 
-    # Match by branch prefix (e.g. "123-foo" → issue #123)
     project.work_items.where("branch_name LIKE ?", "#{issue_number}-%").first
   end
 
-  def discover_prs_from_branches(project, repo)
+  def discover_prs_from_branches(project, client)
     project.work_items.active.where(gh_pr_number: nil).where.not(branch_name: nil).find_each do |item|
-      branch = Shellwords.escape(item.branch_name)
-      json = `gh pr list --head #{branch} --state all --limit 1 --json number,state,reviewDecision,baseRefName,closingIssuesReferences --repo #{Shellwords.escape(repo)} 2>/dev/null`
-      prs = parse_json(json)
+      prs = client.pr_list_by_branch(item.branch_name)
       pr = prs.first
       next if pr.blank?
 
@@ -110,13 +86,12 @@ class GithubSyncJob < ApplicationJob
     end
   end
 
-  def discover_issues_from_branches(project, repo)
+  def discover_issues_from_branches(project, client)
     project.work_items.active.where(gh_issue_number: nil).where.not(branch_name: nil).find_each do |item|
       issue_number = item.branch_name[/\A(\d+)-/, 1]&.to_i
       next unless issue_number
 
-      json = `gh issue view #{issue_number} --json number,state --repo #{Shellwords.escape(repo)} 2>/dev/null`
-      issue = parse_json_object(json)
+      issue = client.issue_view(issue_number)
       next if issue.blank?
 
       item.update!(
@@ -142,19 +117,5 @@ class GithubSyncJob < ApplicationJob
 
     item.gh_issue_number ||= first_issue["number"]
     item.gh_issue_state ||= first_issue["state"]&.downcase
-  end
-
-  def parse_json(json)
-    return [] if json.blank?
-    JSON.parse(json)
-  rescue JSON::ParserError
-    []
-  end
-
-  def parse_json_object(json)
-    return nil if json.blank?
-    JSON.parse(json)
-  rescue JSON::ParserError
-    nil
   end
 end
