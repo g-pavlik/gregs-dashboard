@@ -23,7 +23,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   end
 
   test "updates PR and issue state from GitHub" do
-    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED", "reviewThreads" => [] }.to_json
+    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] }.to_json
     issue_json = { "state" => "CLOSED" }.to_json
 
     stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
@@ -37,24 +37,26 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_not_nil @item.last_synced_at
   end
 
-  test "updates unresolved review thread count" do
-    pr_json = {
-      "state" => "OPEN",
-      "reviewDecision" => nil,
-      "reviewThreads" => [
-        { "isResolved" => false },
-        { "isResolved" => true },
-        { "isResolved" => false }
-      ]
-    }.to_json
-    issue_json = { "state" => "OPEN" }.to_json
-
-    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+  test "gh pr view command does not include unsupported fields" do
+    commands_run = []
+    @job.define_singleton_method(:`) do |cmd|
+      commands_run << cmd
+      if cmd.include?("gh pr view")
+        { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] }.to_json
+      elsif cmd.include?("gh issue view")
+        { "state" => "CLOSED" }.to_json
+      elsif cmd.include?("remote get-url")
+        "git@github.com:Org/repo.git"
+      else
+        ""
+      end
+    end
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal 2, @item.gh_pr_review_thread_count
+    pr_view_cmd = commands_run.find { |c| c.include?("gh pr view") }
+    assert_not_nil pr_view_cmd, "Expected gh pr view to be called"
+    assert_not_includes pr_view_cmd, "reviewThreads", "reviewThreads is not supported by gh pr view"
   end
 
   test "updates checks state to success when all checks pass" do
