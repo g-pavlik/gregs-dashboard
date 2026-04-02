@@ -62,6 +62,12 @@ Requires Anthropic API key and adds latency/cost to the export.
 - `git worktree add` wrapper/hook
 - File watcher on `.git/worktrees/` directory
 
+## System Tests for Inline Edit Morph Guard
+
+Branch `inline-edit-morph-guard` has system tests for the inline edit morph
+guard fix. Tests are blocked by SQLite locking during Playwright runs — needs
+investigation (dev server or Solid Queue holding the DB lock).
+
 ## Archive & History
 
 - Track when work items were created, prioritized, completed

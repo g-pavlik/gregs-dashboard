@@ -10,6 +10,7 @@ export default class extends Controller {
     if (event.target.closest("a")) return
     this.editing = true
     this.cancelled = false
+    this.pendingRefresh = false
 
     const display = this.displayTarget
     this.originalText = display.textContent.trim()
@@ -24,6 +25,15 @@ export default class extends Controller {
     this.inputElement = input
     input.focus()
     input.select()
+
+    this.editingRow = this.element.closest("tr")
+    this.morphGuard = (event) => {
+      if (this.editing && event.target === this.editingRow) {
+        event.preventDefault()
+        this.pendingRefresh = true
+      }
+    }
+    document.addEventListener("turbo:before-morph-element", this.morphGuard)
   }
 
   keydown(event) {
@@ -77,5 +87,14 @@ export default class extends Controller {
     span.textContent = text
 
     this.inputElement.replaceWith(span)
+
+    if (this.morphGuard) {
+      document.removeEventListener("turbo:before-morph-element", this.morphGuard)
+      this.morphGuard = null
+    }
+    if (this.pendingRefresh) {
+      this.pendingRefresh = false
+      Turbo.visit(window.location, { action: "replace" })
+    }
   }
 }
