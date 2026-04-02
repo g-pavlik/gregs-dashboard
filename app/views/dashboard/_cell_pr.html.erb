@@ -15,7 +15,7 @@
       <span class="ml-1 text-state-progress" title="Checks running">○</span>
     <% end %>
     <% if item.gh_pr_review_decision.present? %>
-      <span class="ml-1 text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></span>
+      <div class="text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></div>
     <% end %>
   <% end %>
 <% end %>
