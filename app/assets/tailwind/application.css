@@ -22,4 +22,11 @@
 
   /* Indicator */
   --color-indicator-active: oklch(0.50 0.20 155);    /* tmux dot */
+
+  /* Row tints */
+  --color-state-blocked: oklch(0.95 0.05 85);        /* light yellow — blocked items */
+}
+
+tr[data-title*="!block" i] {
+  background-color: var(--color-state-blocked);
 }
