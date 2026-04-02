@@ -2,7 +2,7 @@ import { Controller } from "@hotwired/stimulus"
 import Sortable from "sortablejs"
 
 export default class extends Controller {
-  static targets = ["prioritized", "unprioritized"]
+  static targets = ["prioritized"]
 
   connect() {
     this.dragging = false
@@ -22,7 +22,6 @@ export default class extends Controller {
     }
 
     this.prioritizedSortable = Sortable.create(this.prioritizedTarget, options)
-    this.unprioritizedSortable = Sortable.create(this.unprioritizedTarget, options)
 
     // Cancel drag and allow morph when a refresh arrives mid-drag
     this.refreshGuard = () => {
@@ -46,7 +45,6 @@ export default class extends Controller {
 
   disconnect() {
     this.prioritizedSortable?.destroy()
-    this.unprioritizedSortable?.destroy()
     document.removeEventListener("turbo:before-render", this.refreshGuard)
     document.removeEventListener("turbo:before-morph-element", this.morphGuard)
   }
@@ -70,9 +68,10 @@ export default class extends Controller {
     const children = this.#childrenOf(row)
     const rows = [row, ...children]
 
+    const unprioritizedList = this.element.querySelector("[data-testid='unprioritized-list']")
     this.#animate(rows, () => {
-      const first = this.unprioritizedTarget.firstChild
-      this.unprioritizedTarget.insertBefore(row, first)
+      const first = unprioritizedList.firstChild
+      unprioritizedList.insertBefore(row, first)
       this.#insertChildrenAfter(row, children)
       this.#persistOrder()
     }, () => {
@@ -329,7 +328,6 @@ export default class extends Controller {
       `
     } else {
       container.innerHTML = `
-        <span class="cursor-grab">⠿</span>
         <button data-quick-action data-action="click->sortable#promote" title="Add to priorities" class="${btnClass}">+</button>
       `
     }

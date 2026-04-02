@@ -37,7 +37,7 @@
           <th class="py-2 pr-4">Status</th>
         </tr>
       </thead>
-      <tbody data-sortable-target="unprioritized" data-testid="unprioritized-list">
+      <tbody data-testid="unprioritized-list">
         <% @unranked_items.each do |entry| %>
           <%= render "work_item_row", item: entry[:item], tmux_sessions: @tmux_sessions, github_repo: @github_repo, section: :unprioritized, depth: entry[:depth] %>
         <% end %>
