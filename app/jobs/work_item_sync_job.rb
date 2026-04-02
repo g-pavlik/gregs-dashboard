@@ -37,7 +37,9 @@ class WorkItemSyncJob < ApplicationJob
 
     item.gh_pr_state = data["state"]&.downcase
     item.gh_pr_review_decision = data["reviewDecision"]&.downcase.presence
-    item.gh_pr_checks_state = derive_checks_state(data["statusCheckRollup"])
+    checks = derive_checks(data["statusCheckRollup"])
+    item.gh_pr_checks_state = checks[:state]
+    item.gh_pr_checks_failed = checks[:failed]
   end
 
   def sync_review_threads(item, client)
@@ -58,12 +60,20 @@ class WorkItemSyncJob < ApplicationJob
     self.class.set(wait: item.sync_interval).perform_later(item.id)
   end
 
-  def derive_checks_state(rollup)
+  def derive_checks(rollup)
     contexts = rollup.is_a?(Array) ? rollup : rollup&.dig("contexts")
-    return nil if contexts.blank?
-    return "failure" if contexts.any? { |c| c["conclusion"]&.downcase == "failure" }
-    return "pending" if contexts.any? { |c| c["status"]&.downcase != "completed" }
-    "success"
+    return {} if contexts.blank?
+
+    failed = contexts.select { |c| c["conclusion"]&.downcase == "failure" }.map { |c| c["name"] }
+    state = if failed.any?
+              "failure"
+            elsif contexts.any? { |c| c["status"]&.downcase != "completed" }
+              "pending"
+            else
+              "success"
+            end
+
+    { state: state, failed: failed.join(", ").presence }
   end
 
   def discover_merged_pr(item, client)

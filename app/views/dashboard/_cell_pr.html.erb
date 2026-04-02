@@ -10,7 +10,7 @@
     <% if item.gh_pr_checks_state == "success" %>
       <span class="ml-1 text-state-open" title="Checks passed">✓</span>
     <% elsif item.gh_pr_checks_state == "failure" %>
-      <span class="ml-1 text-state-closed" title="Checks failed">✗</span>
+      <span class="ml-1 text-state-closed" title="Failed: <%= item.gh_pr_checks_failed %>">✗</span>
     <% elsif item.gh_pr_checks_state == "pending" %>
       <span class="ml-1 text-state-progress" title="Checks running">○</span>
     <% end %>

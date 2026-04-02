@@ -220,7 +220,9 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
       review_threads: 0
     )
     @job.perform(@item.id)
-    assert_equal "failure", @item.reload.gh_pr_checks_state
+    @item.reload
+    assert_equal "failure", @item.gh_pr_checks_state
+    assert_equal "Lint", @item.gh_pr_checks_failed
   end
 
   test "updates checks state to pending when checks are running" do

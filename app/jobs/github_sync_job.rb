@@ -24,7 +24,9 @@ class GithubSyncJob < ApplicationJob
       item.gh_pr_state = pr["state"]&.downcase
       item.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
       item.gh_pr_base_branch = pr["baseRefName"]
-      item.gh_pr_checks_state = derive_checks_state(pr["statusCheckRollup"])
+      checks = derive_checks(pr["statusCheckRollup"])
+      item.gh_pr_checks_state = checks[:state]
+      item.gh_pr_checks_failed = checks[:failed]
       link_closing_issues(item, pr["closingIssuesReferences"])
       item.save!
     end
@@ -101,12 +103,20 @@ class GithubSyncJob < ApplicationJob
     end
   end
 
-  def derive_checks_state(rollup)
+  def derive_checks(rollup)
     contexts = rollup.is_a?(Array) ? rollup : rollup&.dig("contexts")
-    return nil if contexts.blank?
-    return "failure" if contexts.any? { |c| c["conclusion"]&.downcase == "failure" }
-    return "pending" if contexts.any? { |c| c["status"]&.downcase != "completed" }
-    "success"
+    return {} if contexts.blank?
+
+    failed = contexts.select { |c| c["conclusion"]&.downcase == "failure" }.map { |c| c["name"] }
+    state = if failed.any?
+              "failure"
+            elsif contexts.any? { |c| c["status"]&.downcase != "completed" }
+              "pending"
+            else
+              "success"
+            end
+
+    { state: state, failed: failed.join(", ").presence }
   end
 
   def link_closing_issues(item, closing_refs)
