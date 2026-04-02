@@ -7,6 +7,13 @@
     <% else %>
       <span class="<%= pr_state_class(item) %>">#<%= item.gh_pr_number %></span>
     <% end %>
+    <% if item.gh_pr_checks_state == "success" %>
+      <span class="ml-1 text-state-open" title="Checks passed">✓</span>
+    <% elsif item.gh_pr_checks_state == "failure" %>
+      <span class="ml-1 text-state-closed" title="Checks failed">✗</span>
+    <% elsif item.gh_pr_checks_state == "pending" %>
+      <span class="ml-1 text-state-progress" title="Checks running">○</span>
+    <% end %>
     <% if item.gh_pr_review_decision.present? %>
       <span class="ml-1 text-xs text-text-secondary"><%= item.gh_pr_review_decision.humanize %></span>
     <% end %>

@@ -57,6 +57,61 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_equal 2, @item.gh_pr_review_thread_count
   end
 
+  test "updates checks state to success when all checks pass" do
+    pr_json = {
+      "state" => "OPEN",
+      "reviewDecision" => nil,
+      "reviewThreads" => [],
+      "statusCheckRollup" => [
+        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" }
+      ]
+    }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    @job.perform(@item.id)
+
+    @item.reload
+    assert_equal "success", @item.gh_pr_checks_state
+  end
+
+  test "updates checks state to failure when any check fails" do
+    pr_json = {
+      "state" => "OPEN",
+      "reviewDecision" => nil,
+      "reviewThreads" => [],
+      "statusCheckRollup" => [
+        { "name" => "CI", "status" => "COMPLETED", "conclusion" => "SUCCESS" },
+        { "name" => "Lint", "status" => "COMPLETED", "conclusion" => "FAILURE" }
+      ]
+    }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    @job.perform(@item.id)
+
+    @item.reload
+    assert_equal "failure", @item.gh_pr_checks_state
+  end
+
+  test "updates checks state to pending when checks are running" do
+    pr_json = {
+      "state" => "OPEN",
+      "reviewDecision" => nil,
+      "reviewThreads" => [],
+      "statusCheckRollup" => [
+        { "name" => "CI", "status" => "IN_PROGRESS", "conclusion" => nil }
+      ]
+    }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+    @job.perform(@item.id)
+
+    @item.reload
+    assert_equal "pending", @item.gh_pr_checks_state
+  end
+
   test "skips archived items" do
     @item.update!(archived: true)
 

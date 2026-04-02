@@ -28,13 +28,14 @@ class WorkItemSyncJob < ApplicationJob
   end
 
   def sync_pr(item, repo)
-    json = `gh pr view #{item.gh_pr_number} --json state,reviewDecision,reviewThreads --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    json = `gh pr view #{item.gh_pr_number} --json state,reviewDecision,reviewThreads,statusCheckRollup --repo #{Shellwords.escape(repo)} 2>/dev/null`
     data = parse_json(json)
     return if data.blank?
 
     item.gh_pr_state = data["state"]&.downcase
     item.gh_pr_review_decision = data["reviewDecision"]&.downcase.presence
     item.gh_pr_review_thread_count = count_unresolved_threads(data["reviewThreads"])
+    item.gh_pr_checks_state = derive_checks_state(data["statusCheckRollup"])
   end
 
   def sync_issue(item, repo)
@@ -55,6 +56,14 @@ class WorkItemSyncJob < ApplicationJob
   def count_unresolved_threads(threads)
     return nil if threads.blank?
     threads.count { |t| !t["isResolved"] }
+  end
+
+  def derive_checks_state(rollup)
+    contexts = rollup.is_a?(Array) ? rollup : rollup&.dig("contexts")
+    return nil if contexts.blank?
+    return "failure" if contexts.any? { |c| c["conclusion"]&.downcase == "failure" }
+    return "pending" if contexts.any? { |c| c["status"]&.downcase != "completed" }
+    "success"
   end
 
   def derive_repo(project)
