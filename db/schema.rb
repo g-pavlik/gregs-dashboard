@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_03_30_000001) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_02_145041) do
   create_table "projects", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -29,6 +29,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_03_30_000001) do
     t.string "gh_pr_base_branch"
     t.integer "gh_pr_number"
     t.string "gh_pr_review_decision"
+    t.integer "gh_pr_review_thread_count"
     t.string "gh_pr_state"
     t.datetime "last_synced_at"
     t.integer "priority_position"

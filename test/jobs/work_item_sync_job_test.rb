@@ -23,7 +23,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   end
 
   test "updates PR and issue state from GitHub" do
-    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED" }.to_json
+    pr_json = { "state" => "MERGED", "reviewDecision" => "APPROVED", "reviewThreads" => [] }.to_json
     issue_json = { "state" => "CLOSED" }.to_json
 
     stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
@@ -35,6 +35,26 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_equal "approved", @item.gh_pr_review_decision
     assert_equal "closed", @item.gh_issue_state
     assert_not_nil @item.last_synced_at
+  end
+
+  test "updates unresolved review thread count" do
+    pr_json = {
+      "state" => "OPEN",
+      "reviewDecision" => nil,
+      "reviewThreads" => [
+        { "isResolved" => false },
+        { "isResolved" => true },
+        { "isResolved" => false }
+      ]
+    }.to_json
+    issue_json = { "state" => "OPEN" }.to_json
+
+    stub_gh_calls(pr_json: pr_json, issue_json: issue_json)
+
+    @job.perform(@item.id)
+
+    @item.reload
+    assert_equal 2, @item.gh_pr_review_thread_count
   end
 
   test "skips archived items" do

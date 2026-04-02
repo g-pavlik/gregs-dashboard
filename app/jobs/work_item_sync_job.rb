@@ -28,12 +28,13 @@ class WorkItemSyncJob < ApplicationJob
   end
 
   def sync_pr(item, repo)
-    json = `gh pr view #{item.gh_pr_number} --json state,reviewDecision --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    json = `gh pr view #{item.gh_pr_number} --json state,reviewDecision,reviewThreads --repo #{Shellwords.escape(repo)} 2>/dev/null`
     data = parse_json(json)
     return if data.blank?
 
     item.gh_pr_state = data["state"]&.downcase
     item.gh_pr_review_decision = data["reviewDecision"]&.downcase.presence
+    item.gh_pr_review_thread_count = count_unresolved_threads(data["reviewThreads"])
   end
 
   def sync_issue(item, repo)
@@ -49,6 +50,11 @@ class WorkItemSyncJob < ApplicationJob
     return if item.archived? || item.priority_position.nil?
 
     self.class.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
+  end
+
+  def count_unresolved_threads(threads)
+    return nil if threads.blank?
+    threads.count { |t| !t["isResolved"] }
   end
 
   def derive_repo(project)

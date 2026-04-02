@@ -23,7 +23,7 @@ class GithubSyncJob < ApplicationJob
   end
 
   def sync_prs(project, repo)
-    json = `gh pr list --author @me --state open --limit 100 --json number,title,state,reviewDecision,baseRefName,headRefName,closingIssuesReferences --repo #{Shellwords.escape(repo)} 2>/dev/null`
+    json = `gh pr list --author @me --state open --limit 100 --json number,title,state,reviewDecision,baseRefName,headRefName,closingIssuesReferences,reviewThreads --repo #{Shellwords.escape(repo)} 2>/dev/null`
     prs = parse_json(json)
 
     prs.each do |pr|
@@ -33,6 +33,7 @@ class GithubSyncJob < ApplicationJob
       item.gh_pr_state = pr["state"]&.downcase
       item.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
       item.gh_pr_base_branch = pr["baseRefName"]
+      item.gh_pr_review_thread_count = count_unresolved_threads(pr["reviewThreads"])
       link_closing_issues(item, pr["closingIssuesReferences"])
       item.save!
     end
@@ -100,6 +101,11 @@ class GithubSyncJob < ApplicationJob
         gh_issue_state: issue["state"]&.downcase
       )
     end
+  end
+
+  def count_unresolved_threads(threads)
+    return nil if threads.blank?
+    threads.count { |t| !t["isResolved"] }
   end
 
   def link_closing_issues(item, closing_refs)

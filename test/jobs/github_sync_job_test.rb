@@ -18,7 +18,12 @@ class GithubSyncJobTest < ActiveSupport::TestCase
         "reviewDecision" => "APPROVED",
         "baseRefName" => "main",
         "headRefName" => "123-fix-auth",
-        "closingIssuesReferences" => [{ "number" => 123, "state" => "OPEN" }]
+        "closingIssuesReferences" => [{ "number" => 123, "state" => "OPEN" }],
+        "reviewThreads" => [
+          { "isResolved" => false },
+          { "isResolved" => true },
+          { "isResolved" => false }
+        ]
       }
     ].to_json
 
@@ -45,6 +50,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal "open", item.gh_pr_state
     assert_equal "approved", item.gh_pr_review_decision
     assert_equal "main", item.gh_pr_base_branch
+    assert_equal 2, item.gh_pr_review_thread_count
     assert_equal 123, item.gh_issue_number
   end
 
