@@ -9,6 +9,13 @@ class WorkItem < ApplicationRecord
   scope :ranked, -> { where.not(priority_position: nil).order(:priority_position) }
   scope :unranked, -> { where(priority_position: nil) }
 
+  def relative_worktree_path
+    return nil if worktree_path.blank? || project.path.blank?
+    Pathname.new(worktree_path).relative_path_from(Pathname.new(project.path)).to_s
+  rescue ArgumentError
+    worktree_path
+  end
+
   def importance_score(tmux_sessions = {})
     score = 0
     score += 1 if branch_name.present?

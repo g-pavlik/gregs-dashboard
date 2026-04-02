@@ -106,6 +106,26 @@ class WorkItemTest < ActiveSupport::TestCase
     assert_operator pr_item.importance_score, :>, wt_item.importance_score
   end
 
+  test "relative_worktree_path returns path relative to project" do
+    item = WorkItem.new(project: @project, worktree_path: "/work/gregs-project-dashboard/worktrees/feat", title: "Test")
+    assert_equal "worktrees/feat", item.relative_worktree_path
+  end
+
+  test "relative_worktree_path returns nil when worktree_path is blank" do
+    item = WorkItem.new(project: @project, title: "Test")
+    assert_nil item.relative_worktree_path
+  end
+
+  test "relative_worktree_path handles sibling directories" do
+    item = WorkItem.new(project: @project, worktree_path: "/work/other-project", title: "Test")
+    assert_equal "../other-project", item.relative_worktree_path
+  end
+
+  test "relative_worktree_path when worktree equals project path returns dot" do
+    item = WorkItem.new(project: @project, worktree_path: "/work/gregs-project-dashboard", title: "Test")
+    assert_equal ".", item.relative_worktree_path
+  end
+
   test "touching project on save" do
     item = WorkItem.create!(project: @project, branch_name: "touch-test", title: "Touch")
     old_updated_at = @project.reload.updated_at

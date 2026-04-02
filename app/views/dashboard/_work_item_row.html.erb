@@ -31,6 +31,9 @@
     <% if item.branch_name.present? %>
       <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= item.branch_name %></div>
     <% end %>
+    <% if item.worktree_path.present? %>
+      <div class="text-xs text-text-muted" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= item.relative_worktree_path %></div>
+    <% end %>
   </td>
   <%= render "cell_tmux", item: item, tmux_sessions: tmux_sessions %>
   <%= render "cell_pr", item: item, github_repo: local_assigns[:github_repo] %>
