@@ -59,7 +59,7 @@ class SyncAllJob < ApplicationJob
 
   def schedule_item_syncs(project)
     project.work_items.active.ranked.each do |item|
-      WorkItemSyncJob.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
+      WorkItemSyncJob.set(wait: item.sync_interval).perform_later(item.id)
     end
   end
 

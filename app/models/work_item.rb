@@ -9,6 +9,10 @@ class WorkItem < ApplicationRecord
   scope :ranked, -> { where.not(priority_position: nil).order(:priority_position) }
   scope :unranked, -> { where(priority_position: nil) }
 
+  def sync_interval
+    ((priority_position.to_i - 1) * 4 + 1).minutes
+  end
+
   def relative_worktree_path
     return nil if worktree_path.blank? || project.path.blank?
     Pathname.new(worktree_path).relative_path_from(Pathname.new(project.path)).to_s

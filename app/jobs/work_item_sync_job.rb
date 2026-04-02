@@ -28,8 +28,7 @@ class WorkItemSyncJob < ApplicationJob
   def recently_synced?(item)
     return false if item.last_synced_at.nil?
 
-    min_interval = [(item.priority_position * 5) - 1, 1].max.minutes
-    item.last_synced_at > min_interval.ago
+    item.last_synced_at > (item.sync_interval - 1.minute).ago
   end
 
   def sync_pr(item, client)
@@ -56,7 +55,7 @@ class WorkItemSyncJob < ApplicationJob
     item.reload
     return if item.archived? || item.priority_position.nil?
 
-    self.class.set(wait: item.priority_position * 5.minutes).perform_later(item.id)
+    self.class.set(wait: item.sync_interval).perform_later(item.id)
   end
 
   def derive_checks_state(rollup)
