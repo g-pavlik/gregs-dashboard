@@ -10,7 +10,8 @@ class WorkItem < ApplicationRecord
   scope :unranked, -> { where(priority_position: nil) }
 
   def sync_interval
-    ((priority_position.to_i - 1) * 4 + 1).minutes
+    return 5.minutes if priority_position.nil?
+    ((priority_position - 1) * 4 + 1).minutes
   end
 
   def relative_worktree_path

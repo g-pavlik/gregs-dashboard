@@ -115,6 +115,33 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal 0, @project.work_items.count
   end
 
+  test "updates work items when PRs are merged" do
+    @project.work_items.create!(branch_name: "feat-merged", title: "Merged Feature", gh_pr_number: 50, gh_pr_state: "open")
+
+    stub_client(
+      pr_list_merged: [{ "number" => 50, "title" => "Merged Feature", "state" => "MERGED", "headRefName" => "feat-merged" }]
+    )
+
+    @job.perform(@project)
+
+    item = @project.work_items.find_by(branch_name: "feat-merged")
+    assert_equal "merged", item.gh_pr_state
+  end
+
+  test "sync_merged_prs discovers PR number for items without one" do
+    @project.work_items.create!(branch_name: "feat-no-pr", title: "No PR Yet")
+
+    stub_client(
+      pr_list_merged: [{ "number" => 77, "title" => "No PR Yet", "state" => "MERGED", "headRefName" => "feat-no-pr" }]
+    )
+
+    @job.perform(@project)
+
+    item = @project.work_items.find_by(branch_name: "feat-no-pr")
+    assert_equal 77, item.gh_pr_number
+    assert_equal "merged", item.gh_pr_state
+  end
+
   test "syncs unresolved review thread count via GraphQL" do
     @project.work_items.create!(branch_name: "feat-a", title: "Feature A", gh_pr_number: 10, gh_pr_state: "open")
     @project.work_items.create!(branch_name: "feat-b", title: "Feature B", gh_pr_number: 20, gh_pr_state: "open")
@@ -140,10 +167,11 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     Project.define_method(:github_repo, @original_github_repo) if @original_github_repo
   end
 
-  def stub_client(pr_list_open: [], issue_list_open: [], review_threads_batch: {},
-                  pr_list_by_branch: [], issue_view: nil)
+  def stub_client(pr_list_open: [], pr_list_merged: [], issue_list_open: [],
+                  review_threads_batch: {}, pr_list_by_branch: [], issue_view: nil)
     client = GithubClient.new("Org/repo")
     client.define_singleton_method(:pr_list_open) { pr_list_open }
+    client.define_singleton_method(:pr_list_merged) { |**_| pr_list_merged }
     client.define_singleton_method(:issue_list_open) { issue_list_open }
     client.define_singleton_method(:review_threads_batch) { |_| review_threads_batch }
     client.define_singleton_method(:pr_list_by_branch) { |*_| pr_list_by_branch }

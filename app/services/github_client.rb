@@ -9,6 +9,11 @@ class GithubClient
     parse_array(json)
   end
 
+  def pr_list_merged(limit: 10)
+    json = run("gh pr list --author @me --state merged --limit #{limit} --json number,title,state,headRefName --repo #{@escaped_repo}")
+    parse_array(json)
+  end
+
   def pr_view(number)
     json = run("gh pr view #{number} --json state,reviewDecision,statusCheckRollup --repo #{@escaped_repo}")
     parse_object(json)

@@ -61,6 +61,11 @@ class SyncAllJob < ApplicationJob
     project.work_items.active.ranked.each do |item|
       WorkItemSyncJob.set(wait: item.sync_interval).perform_later(item.id)
     end
+
+    # Also sync unranked items with active tmux sessions
+    project.work_items.active.unranked.where(id: @tmux_sessions.keys).each do |item|
+      WorkItemSyncJob.set(wait: 5.minutes).perform_later(item.id)
+    end
   end
 
   def link_stacks(project)

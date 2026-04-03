@@ -1,7 +1,7 @@
 class WorkItemSyncJob < ApplicationJob
   def perform(work_item_id)
     item = WorkItem.find_by(id: work_item_id)
-    return if item.nil? || item.archived? || item.priority_position.nil?
+    return if item.nil? || item.archived?
     return if recently_synced?(item)
 
     repo = item.project.github_repo

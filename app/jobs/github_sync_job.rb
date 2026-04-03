@@ -6,6 +6,7 @@ class GithubSyncJob < ApplicationJob
     client = GithubClient.new(repo)
 
     sync_prs(project, client)
+    sync_merged_prs(project, client)
     discover_prs_from_branches(project, client)
     sync_review_threads(project, client)
     sync_issues(project, client)
@@ -28,6 +29,19 @@ class GithubSyncJob < ApplicationJob
       item.gh_pr_checks_state = checks[:state]
       item.gh_pr_checks_failed = checks[:failed]
       link_closing_issues(item, pr["closingIssuesReferences"])
+      item.save!
+    end
+  end
+
+  def sync_merged_prs(project, client)
+    merged = client.pr_list_merged
+    merged.each do |pr|
+      item = project.work_items.find_by(branch_name: pr["headRefName"])
+      next unless item
+      next if item.gh_pr_state == "merged"
+
+      item.gh_pr_number ||= pr["number"]
+      item.gh_pr_state = pr["state"]&.downcase
       item.save!
     end
   end

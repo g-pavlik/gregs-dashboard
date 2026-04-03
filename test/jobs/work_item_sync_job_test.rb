@@ -60,14 +60,20 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_nil @item.last_synced_at
   end
 
-  test "skips unranked items" do
+  test "syncs unranked items with default interval" do
     @item.update!(priority_position: nil)
+
+    stub_client(
+      pr_view: { "state" => "MERGED", "reviewDecision" => "APPROVED", "statusCheckRollup" => [] },
+      issue_view: { "state" => "CLOSED" },
+      review_threads: 0
+    )
 
     @job.perform(@item.id)
 
     @item.reload
-    assert_equal "open", @item.gh_pr_state
-    assert_nil @item.last_synced_at
+    assert_equal "merged", @item.gh_pr_state
+    assert_not_nil @item.last_synced_at
   end
 
   test "skips recently synced items" do
