@@ -23,9 +23,9 @@ class TmuxSyncJob < ApplicationJob
   end
 
   def match_sessions_to_work_items(project, sessions)
-    project.work_items.where.not(worktree_path: nil).find_each do |item|
-      session_name = sessions[item.worktree_path]
-      @tmux_sessions[item.id] = session_name if session_name
+    project.work_item_branches.with_worktree.find_each do |wib|
+      session_name = sessions[wib.worktree_path]
+      @tmux_sessions[wib.work_item_id] = session_name if session_name
     end
   end
 end

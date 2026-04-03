@@ -1,5 +1,6 @@
 class WorkItem < ApplicationRecord
   has_ancestry
+  has_many :branches, class_name: "WorkItemBranch", dependent: :destroy
 
   belongs_to :project, touch: true
 
@@ -14,19 +15,20 @@ class WorkItem < ApplicationRecord
     ((priority_position - 1) * 4 + 1).minutes
   end
 
-  def relative_worktree_path
-    return nil if worktree_path.blank? || project.path.blank?
-    Pathname.new(worktree_path).relative_path_from(Pathname.new(project.path)).to_s
-  rescue ArgumentError
-    worktree_path
+  def display_pr_state
+    states = branches.map(&:gh_pr_state).compact
+    return nil if states.empty?
+    return "open" if states.include?("open")
+    return "merged" if states.include?("merged")
+    states.first
   end
 
   def importance_score(tmux_sessions = {})
     score = 0
-    score += 1 if branch_name.present?
+    score += 1 if branches.any?
     score += 1 if gh_issue_number.present?
-    score += 2 if worktree_path.present?
-    score += 3 if gh_pr_number.present?
+    score += 2 if branches.any? { |b| b.worktree_path.present? }
+    score += 3 if branches.any? { |b| b.gh_pr_number.present? }
     score += 4 if tmux_sessions[id]
     score
   end

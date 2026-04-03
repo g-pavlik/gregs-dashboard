@@ -2,6 +2,7 @@ require "test_helper"
 
 class SyncAllJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include WorkItemTestHelper
 
   setup do
     @project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
@@ -28,17 +29,13 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
   test "link_stacks sets parent when gh_pr_base_branch matches another item's branch" do
     main_branch = @project.main_branch
-    parent_item = @project.work_items.create!(
-      branch_name: "feature-main",
-      title: "Main Feature",
-      gh_pr_base_branch: main_branch,
-      gh_pr_state: "open"
+    parent_item = create_work_item_with_branch(
+      project: @project, branch_name: "feature-main",
+      title: "Main Feature", gh_pr_base_branch: main_branch, gh_pr_state: "open"
     )
-    child_item = @project.work_items.create!(
-      branch_name: "feature-sub",
-      title: "Sub Feature",
-      gh_pr_base_branch: "feature-main",
-      gh_pr_state: "open"
+    child_item = create_work_item_with_branch(
+      project: @project, branch_name: "feature-sub",
+      title: "Sub Feature", gh_pr_base_branch: "feature-main", gh_pr_state: "open"
     )
 
     @job.perform(@project)
@@ -50,22 +47,18 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
   test "link_stacks clears ancestry when base branch becomes main" do
     main_branch = @project.main_branch
-    parent_item = @project.work_items.create!(
-      branch_name: "feature-main",
-      title: "Main Feature",
-      gh_pr_base_branch: main_branch,
-      gh_pr_state: "open"
+    parent_item = create_work_item_with_branch(
+      project: @project, branch_name: "feature-main",
+      title: "Main Feature", gh_pr_base_branch: main_branch, gh_pr_state: "open"
     )
-    child_item = @project.work_items.create!(
-      branch_name: "feature-sub",
-      title: "Sub Feature",
-      gh_pr_base_branch: "feature-main",
-      gh_pr_state: "open",
+    child_item = create_work_item_with_branch(
+      project: @project, branch_name: "feature-sub",
+      title: "Sub Feature", gh_pr_base_branch: "feature-main", gh_pr_state: "open",
       parent: parent_item
     )
 
-    # Now update the child to target main instead
-    child_item.update!(gh_pr_base_branch: main_branch)
+    # Now update the child's branch to target main instead
+    child_item.branches.first.update!(gh_pr_base_branch: main_branch)
 
     @job.perform(@project)
 
@@ -74,27 +67,18 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "schedules WorkItemSyncJob for ranked active items" do
-    ranked = @project.work_items.create!(
-      branch_name: "ranked-item",
-      title: "Ranked",
-      gh_pr_number: 1,
-      gh_pr_state: "open",
-      priority_position: 2
+    ranked = create_work_item_with_branch(
+      project: @project, branch_name: "ranked-item",
+      title: "Ranked", gh_pr_number: 1, gh_pr_state: "open", priority_position: 2
     )
-    @project.work_items.create!(
-      branch_name: "unranked-item",
-      title: "Unranked",
-      gh_pr_number: 2,
-      gh_pr_state: "open",
-      priority_position: nil
+    create_work_item_with_branch(
+      project: @project, branch_name: "unranked-item",
+      title: "Unranked", gh_pr_number: 2, gh_pr_state: "open", priority_position: nil
     )
-    @project.work_items.create!(
-      branch_name: "archived-ranked",
-      title: "Archived",
-      gh_pr_number: 3,
-      gh_pr_state: "open",
-      priority_position: 1,
-      archived: true
+    create_work_item_with_branch(
+      project: @project, branch_name: "archived-ranked",
+      title: "Archived", gh_pr_number: 3, gh_pr_state: "open",
+      priority_position: 1, archived: true
     )
 
     @job.perform(@project)
@@ -107,19 +91,15 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "promotes unranked item with tmux session to bottom of ranked list" do
-    ranked_item = @project.work_items.create!(
-      branch_name: "ranked-feature",
-      title: "Ranked",
-      priority_position: 3,
-      worktree_path: "/work/ranked",
-      gh_pr_state: "open"
+    ranked_item = create_work_item_with_branch(
+      project: @project, branch_name: "ranked-feature",
+      title: "Ranked", priority_position: 3,
+      worktree_path: "/work/ranked", gh_pr_state: "open"
     )
-    unranked_item = @project.work_items.create!(
-      branch_name: "unranked-feature",
-      title: "Unranked with tmux",
-      priority_position: nil,
-      worktree_path: "/work/unranked",
-      gh_pr_state: "open"
+    unranked_item = create_work_item_with_branch(
+      project: @project, branch_name: "unranked-feature",
+      title: "Unranked with tmux", priority_position: nil,
+      worktree_path: "/work/unranked", gh_pr_state: "open"
     )
 
     TmuxSyncJob.define_method(:tmux_sessions) { { unranked_item.id => "session-1" } }
@@ -131,12 +111,10 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "does not re-promote already ranked item with tmux session" do
-    ranked_item = @project.work_items.create!(
-      branch_name: "already-ranked",
-      title: "Already ranked",
-      priority_position: 2,
-      worktree_path: "/work/already-ranked",
-      gh_pr_state: "open"
+    ranked_item = create_work_item_with_branch(
+      project: @project, branch_name: "already-ranked",
+      title: "Already ranked", priority_position: 2,
+      worktree_path: "/work/already-ranked", gh_pr_state: "open"
     )
 
     TmuxSyncJob.define_method(:tmux_sessions) { { ranked_item.id => "session-1" } }
@@ -147,25 +125,19 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "promotes multiple tmux items with sequential positions" do
-    @project.work_items.create!(
-      branch_name: "existing-ranked",
-      title: "Existing",
-      priority_position: 1,
-      gh_pr_state: "open"
+    create_work_item_with_branch(
+      project: @project, branch_name: "existing-ranked",
+      title: "Existing", priority_position: 1, gh_pr_state: "open"
     )
-    item_a = @project.work_items.create!(
-      branch_name: "tmux-a",
-      title: "Tmux A",
-      priority_position: nil,
-      worktree_path: "/work/tmux-a",
-      gh_pr_state: "open"
+    item_a = create_work_item_with_branch(
+      project: @project, branch_name: "tmux-a",
+      title: "Tmux A", priority_position: nil,
+      worktree_path: "/work/tmux-a", gh_pr_state: "open"
     )
-    item_b = @project.work_items.create!(
-      branch_name: "tmux-b",
-      title: "Tmux B",
-      priority_position: nil,
-      worktree_path: "/work/tmux-b",
-      gh_pr_state: "open"
+    item_b = create_work_item_with_branch(
+      project: @project, branch_name: "tmux-b",
+      title: "Tmux B", priority_position: nil,
+      worktree_path: "/work/tmux-b", gh_pr_state: "open"
     )
 
     TmuxSyncJob.define_method(:tmux_sessions) { { item_a.id => "sess-a", item_b.id => "sess-b" } }
@@ -177,13 +149,10 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "broadcasts refresh after sync" do
-    @project.work_items.create!(
-      branch_name: "feature-a",
-      title: "Feature A",
-      gh_pr_number: 10,
-      gh_pr_state: "open",
-      priority_position: 1,
-      worktree_path: "/work/feature-a"
+    create_work_item_with_branch(
+      project: @project, branch_name: "feature-a",
+      title: "Feature A", gh_pr_number: 10, gh_pr_state: "open",
+      priority_position: 1, worktree_path: "/work/feature-a"
     )
 
     refresh_count = 0
@@ -200,10 +169,9 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "does not archive item with merged PR when worktree present" do
-    item = @project.work_items.create!(
-      branch_name: "feat-done", title: "Done Feature",
-      gh_pr_number: 50, gh_pr_state: "merged",
-      worktree_path: "/work/feat-done"
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "feat-done", title: "Done Feature",
+      gh_pr_number: 50, gh_pr_state: "merged", worktree_path: "/work/feat-done"
     )
 
     @job.perform(@project)
@@ -212,10 +180,9 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "archives item with merged PR when worktree removed" do
-    item = @project.work_items.create!(
-      branch_name: "feat-done", title: "Done Feature",
-      gh_pr_number: 50, gh_pr_state: "merged",
-      worktree_path: nil
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "feat-done", title: "Done Feature",
+      gh_pr_number: 50, gh_pr_state: "merged", worktree_path: nil
     )
 
     @job.perform(@project)
@@ -224,8 +191,8 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "does not archive branch-only item with no PR or issue" do
-    item = @project.work_items.create!(
-      branch_name: "feat-wip", title: "WIP Feature"
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "feat-wip", title: "WIP Feature"
     )
 
     @job.perform(@project)
@@ -255,16 +222,14 @@ class SyncAllJobTest < ActiveSupport::TestCase
   end
 
   test "link_stacks ignores items with no matching parent branch" do
-    @project.work_items.create!(
-      branch_name: "feature-orphan",
-      title: "Orphan",
-      gh_pr_base_branch: "nonexistent-branch",
-      gh_pr_state: "open"
+    create_work_item_with_branch(
+      project: @project, branch_name: "feature-orphan",
+      title: "Orphan", gh_pr_base_branch: "nonexistent-branch", gh_pr_state: "open"
     )
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "feature-orphan")
-    assert_nil item.parent
+    branch = find_branch(@project, "feature-orphan")
+    assert_nil branch.work_item.parent
   end
 end

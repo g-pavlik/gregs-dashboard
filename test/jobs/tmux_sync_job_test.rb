@@ -1,16 +1,17 @@
 require "test_helper"
 
 class TmuxSyncJobTest < ActiveSupport::TestCase
+  include WorkItemTestHelper
+
   setup do
     @project = Project.create!(name: "Test", path: "/work/test-repo", tmux_socket_path: "/tmp/tmux-test")
     @job = TmuxSyncJob.new
   end
 
   test "matches tmux sessions to work items by worktree path" do
-    item = @project.work_items.create!(
-      branch_name: "feature",
-      title: "Feature",
-      worktree_path: "/work/feature-worktree"
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "feature",
+      title: "Feature", worktree_path: "/work/feature-worktree"
     )
 
     @job.define_singleton_method(:`) do |cmd|
@@ -31,10 +32,9 @@ class TmuxSyncJobTest < ActiveSupport::TestCase
   end
 
   test "handles no matching sessions" do
-    @project.work_items.create!(
-      branch_name: "feature",
-      title: "Feature",
-      worktree_path: "/work/feature-worktree"
+    create_work_item_with_branch(
+      project: @project, branch_name: "feature",
+      title: "Feature", worktree_path: "/work/feature-worktree"
     )
 
     @job.define_singleton_method(:`) do |cmd|

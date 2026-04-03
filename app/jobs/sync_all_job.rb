@@ -40,12 +40,12 @@ class SyncAllJob < ApplicationJob
   end
 
   def archive_stale_items(project)
-    project.work_items.active.find_each do |item|
+    project.work_items.active.includes(:branches).find_each do |item|
       next if item.priority_position.present?
-      next if item.worktree_path.present?
+      next if item.branches.any? { |b| b.worktree_path.present? }
       next if item.gh_issue_state == "open"
-      next if item.gh_pr_state == "open"
-      next if item.branch_name.present? && item.gh_pr_state.blank? && item.gh_issue_state.blank?
+      next if item.branches.any? { |b| b.gh_pr_state == "open" }
+      next if item.branches.any? && item.branches.all? { |b| b.gh_pr_state.blank? } && item.gh_issue_state.blank?
 
       item.update!(archived: true)
     end
@@ -56,7 +56,6 @@ class SyncAllJob < ApplicationJob
       WorkItemSyncJob.set(wait: item.sync_interval).perform_later(item.id)
     end
 
-    # Also sync unranked items with active tmux sessions
     project.work_items.active.unranked.where(id: @tmux_sessions.keys).each do |item|
       WorkItemSyncJob.set(wait: 5.minutes).perform_later(item.id)
     end
@@ -64,10 +63,12 @@ class SyncAllJob < ApplicationJob
 
   def link_stacks(project)
     main = project.main_branch
-    project.work_items.active.find_each do |item|
-      base = item.gh_pr_base_branch
+    project.work_items.active.includes(:branches).find_each do |item|
+      open_branch = item.branches.detect { |b| b.gh_pr_state == "open" }
+      base = open_branch&.gh_pr_base_branch
       if base.present? && base != main
-        parent = project.work_items.find_by(branch_name: base)
+        parent_branch = project.work_item_branches.find_by(branch_name: base)
+        parent = parent_branch&.work_item
         item.update!(parent: parent) if parent && item.parent != parent
       elsif item.ancestry.present?
         item.update!(parent: nil)

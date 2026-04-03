@@ -1,23 +1,32 @@
 class WorkItemSyncJob < ApplicationJob
   def perform(work_item_id)
-    item = WorkItem.find_by(id: work_item_id)
+    item = WorkItem.includes(:branches).find_by(id: work_item_id)
     return if item.nil? || item.archived?
-    return if recently_synced?(item)
 
     repo = item.project.github_repo
     return if repo.blank?
 
     client = GithubClient.new(repo)
 
-    if item.gh_pr_number.present?
-      sync_pr(item, client)
-      sync_review_threads(item, client)
-    end
-    sync_issue(item, client) if item.gh_issue_number.present?
-    discover_merged_pr(item, client) if item.branch_name.present? && item.gh_pr_number.blank? && item.gh_issue_number.blank?
+    any_branch_changed = false
+    item.branches.each do |branch|
+      next if recently_synced?(branch)
 
-    changed = item.changed?
-    item.update!(last_synced_at: Time.current)
+      if branch.gh_pr_number.present?
+        sync_pr(branch, client)
+        sync_review_threads(branch, client)
+      elsif branch.branch_name.present? && item.gh_issue_number.blank?
+        discover_merged_pr(branch, client)
+      end
+
+      any_branch_changed = true if branch.changed?
+      branch.update!(last_synced_at: Time.current)
+    end
+
+    sync_issue(item, client) if item.gh_issue_number.present?
+
+    changed = item.changed? || any_branch_changed
+    item.save! if item.changed?
 
     Turbo::StreamsChannel.broadcast_refresh_to(item.project) if changed
     reschedule(item)
@@ -25,25 +34,24 @@ class WorkItemSyncJob < ApplicationJob
 
   private
 
-  def recently_synced?(item)
-    return false if item.last_synced_at.nil?
-
-    item.last_synced_at > (item.sync_interval - 1.minute).ago
+  def recently_synced?(branch)
+    return false if branch.last_synced_at.nil?
+    branch.last_synced_at > 4.minutes.ago
   end
 
-  def sync_pr(item, client)
-    data = client.pr_view(item.gh_pr_number)
+  def sync_pr(branch, client)
+    data = client.pr_view(branch.gh_pr_number)
     return if data.blank?
 
-    item.gh_pr_state = data["state"]&.downcase
-    item.gh_pr_review_decision = data["reviewDecision"]&.downcase.presence
+    branch.gh_pr_state = data["state"]&.downcase
+    branch.gh_pr_review_decision = data["reviewDecision"]&.downcase.presence
     checks = derive_checks(data["statusCheckRollup"])
-    item.gh_pr_checks_state = checks[:state]
-    item.gh_pr_checks_failed = checks[:failed]
+    branch.gh_pr_checks_state = checks[:state]
+    branch.gh_pr_checks_failed = checks[:failed]
   end
 
-  def sync_review_threads(item, client)
-    item.gh_pr_review_thread_count = client.review_threads(item.gh_pr_number)
+  def sync_review_threads(branch, client)
+    branch.gh_pr_review_thread_count = client.review_threads(branch.gh_pr_number)
   end
 
   def sync_issue(item, client)
@@ -64,7 +72,6 @@ class WorkItemSyncJob < ApplicationJob
     contexts = rollup.is_a?(Array) ? rollup : rollup&.dig("contexts")
     return {} if contexts.blank?
 
-    # Deduplicate by name — keep the latest (last) entry for each check
     by_name = {}
     contexts.each { |c| by_name[c["name"]] = c }
     checks = by_name.values
@@ -81,15 +88,15 @@ class WorkItemSyncJob < ApplicationJob
     { state: state, failed: failed.join(", ").presence }
   end
 
-  def discover_merged_pr(item, client)
-    main_branch = item.project.main_branch
+  def discover_merged_pr(branch, client)
+    main_branch = branch.work_item.project.main_branch
     return if main_branch.blank?
 
-    prs = client.pr_list_by_branch(item.branch_name, state: "merged", base: main_branch)
+    prs = client.pr_list_by_branch(branch.branch_name, state: "merged", base: main_branch)
     pr = prs.first
     return if pr.blank?
 
-    item.gh_pr_number = pr["number"]
-    item.gh_pr_state = pr["state"]&.downcase
+    branch.gh_pr_number = pr["number"]
+    branch.gh_pr_state = pr["state"]&.downcase
   end
 end

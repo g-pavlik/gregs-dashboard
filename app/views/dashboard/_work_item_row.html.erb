@@ -24,11 +24,11 @@
          style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
       <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><span data-inline-edit-target="display"><%= item.title %></span>
     </div>
-    <% if item.branch_name.present? %>
-      <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= item.branch_name %></div>
-    <% end %>
-    <% if item.worktree_path.present? %>
-      <div class="text-xs text-text-muted" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= item.relative_worktree_path %></div>
+    <% item.branches.each do |branch| %>
+      <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= branch.branch_name %></div>
+      <% if branch.worktree_path.present? %>
+        <div class="text-xs text-text-muted" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= branch.relative_worktree_path(item.project.path) %></div>
+      <% end %>
     <% end %>
   </td>
   <%= render "cell_tmux", item: item, tmux_sessions: tmux_sessions %>

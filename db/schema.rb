@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_02_160126) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_03_145452) do
   create_table "projects", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -19,13 +19,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_02_160126) do
     t.datetime "updated_at", null: false
   end
 
-  create_table "work_items", force: :cascade do |t|
-    t.string "ancestry"
-    t.boolean "archived", default: false
-    t.string "branch_name"
+  create_table "work_item_branches", force: :cascade do |t|
+    t.string "branch_name", null: false
     t.datetime "created_at", null: false
-    t.integer "gh_issue_number"
-    t.string "gh_issue_state"
     t.string "gh_pr_base_branch"
     t.text "gh_pr_checks_failed"
     t.string "gh_pr_checks_state"
@@ -34,15 +30,30 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_02_160126) do
     t.integer "gh_pr_review_thread_count"
     t.string "gh_pr_state"
     t.datetime "last_synced_at"
+    t.integer "project_id", null: false
+    t.datetime "updated_at", null: false
+    t.integer "work_item_id", null: false
+    t.string "worktree_path"
+    t.index ["project_id", "branch_name"], name: "index_work_item_branches_on_project_id_and_branch_name", unique: true
+    t.index ["project_id"], name: "index_work_item_branches_on_project_id"
+    t.index ["work_item_id"], name: "index_work_item_branches_on_work_item_id"
+  end
+
+  create_table "work_items", force: :cascade do |t|
+    t.string "ancestry"
+    t.boolean "archived", default: false
+    t.datetime "created_at", null: false
+    t.integer "gh_issue_number"
+    t.string "gh_issue_state"
     t.integer "priority_position"
     t.integer "project_id", null: false
     t.string "title"
     t.datetime "updated_at", null: false
-    t.string "worktree_path"
     t.index ["ancestry"], name: "index_work_items_on_ancestry"
-    t.index ["project_id", "branch_name"], name: "index_work_items_on_project_id_and_branch_name", unique: true
     t.index ["project_id"], name: "index_work_items_on_project_id"
   end
 
+  add_foreign_key "work_item_branches", "projects"
+  add_foreign_key "work_item_branches", "work_items"
   add_foreign_key "work_items", "projects"
 end

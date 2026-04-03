@@ -4,8 +4,8 @@ module DashboardHelper
     content_tag(:td, id: td_id, **td_attrs, &block)
   end
 
-  def pr_state_class(item)
-    case item.gh_pr_state
+  def pr_state_class(branch)
+    case branch.gh_pr_state
     when "open" then "text-state-open"
     when "merged" then "text-state-merged"
     when "closed" then "text-state-closed"
@@ -22,29 +22,31 @@ module DashboardHelper
   end
 
   def work_item_done?(item)
-    return true if item.gh_pr_state.in?(%w[merged closed])
-    return true if item.gh_issue_state == "closed" && item.gh_pr_state.blank?
+    pr_state = item.display_pr_state
+    return true if pr_state.in?(%w[merged closed])
+    return true if item.gh_issue_state == "closed" && pr_state.blank?
     false
   end
 
   def work_item_status(item)
-    if item.gh_pr_state == "merged"
+    pr_state = item.display_pr_state
+    if pr_state == "merged"
       tag.span(class: "inline-flex items-center gap-1 text-state-merged") do
         pr_merged_icon + tag.span("Merged")
       end
-    elsif item.gh_pr_state == "closed"
+    elsif pr_state == "closed"
       tag.span(class: "inline-flex items-center gap-1 text-state-closed") do
         pr_closed_icon + tag.span("Closed")
       end
-    elsif item.gh_issue_state == "closed" && item.gh_pr_state.blank?
+    elsif item.gh_issue_state == "closed" && pr_state.blank?
       tag.span(class: "inline-flex items-center gap-1 text-state-closed") do
         issue_closed_icon + tag.span("Closed")
       end
-    elsif item.gh_pr_state == "open"
+    elsif pr_state == "open"
       tag.span("PR Open", class: "text-state-open")
     elsif item.gh_issue_state == "open"
       tag.span("In Progress", class: "text-state-progress")
-    elsif item.branch_name.present?
+    elsif item.branches.any?
       tag.span("Branch", class: "text-state-neutral")
     else
       tag.span("—", class: "text-text-muted")

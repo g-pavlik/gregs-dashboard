@@ -1,6 +1,8 @@
 require "test_helper"
 
 class GithubSyncJobTest < ActiveSupport::TestCase
+  include WorkItemTestHelper
+
   setup do
     @project = Project.create!(name: "Test", path: "/work/test-repo")
     @job = GithubSyncJob.new
@@ -13,7 +15,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   end
 
   test "creates work items from PRs matching branches" do
-    @project.work_items.create!(branch_name: "123-fix-auth", title: "Fix Auth")
+    create_work_item_with_branch(project: @project, branch_name: "123-fix-auth", title: "Fix Auth")
 
     stub_client(
       pr_list_open: [
@@ -31,13 +33,13 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "123-fix-auth")
-    assert_equal 42, item.gh_pr_number
-    assert_equal "open", item.gh_pr_state
-    assert_equal "approved", item.gh_pr_review_decision
-    assert_equal "main", item.gh_pr_base_branch
-    assert_equal "success", item.gh_pr_checks_state
-    assert_equal 123, item.gh_issue_number
+    branch = find_branch(@project, "123-fix-auth")
+    assert_equal 42, branch.gh_pr_number
+    assert_equal "open", branch.gh_pr_state
+    assert_equal "approved", branch.gh_pr_review_decision
+    assert_equal "main", branch.gh_pr_base_branch
+    assert_equal "success", branch.gh_pr_checks_state
+    assert_equal 123, branch.work_item.gh_issue_number
   end
 
   test "creates standalone work items for orphan issues" do
@@ -51,11 +53,11 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_not_nil item
     assert_equal "Standalone issue", item.title
     assert_equal "open", item.gh_issue_state
-    assert_nil item.branch_name
+    assert_empty item.branches
   end
 
   test "matches issues to branches by prefix" do
-    @project.work_items.create!(branch_name: "99-some-feature", title: "Some Feature")
+    create_work_item_with_branch(project: @project, branch_name: "99-some-feature", title: "Some Feature")
 
     stub_client(
       issue_list_open: [{ "number" => 99, "title" => "Feature request", "state" => "OPEN" }]
@@ -63,13 +65,13 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "99-some-feature")
-    assert_equal 99, item.gh_issue_number
-    assert_equal "open", item.gh_issue_state
+    branch = find_branch(@project, "99-some-feature")
+    assert_equal 99, branch.work_item.gh_issue_number
+    assert_equal "open", branch.work_item.gh_issue_state
   end
 
   test "discovers issue from branch prefix when issue is not assigned to me" do
-    @project.work_items.create!(branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export For Imaging")
+    create_work_item_with_branch(project: @project, branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export For Imaging")
 
     stub_client(
       issue_view: { "number" => 7736, "state" => "OPEN" }
@@ -77,14 +79,14 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "7736-pdf-export-for-imaging")
-    assert_equal 7736, item.gh_issue_number
-    assert_equal "open", item.gh_issue_state
+    branch = find_branch(@project, "7736-pdf-export-for-imaging")
+    assert_equal 7736, branch.work_item.gh_issue_number
+    assert_equal "open", branch.work_item.gh_issue_state
   end
 
   test "does not overwrite existing issue link when discovering from branch prefix" do
-    @project.work_items.create!(
-      branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export",
+    create_work_item_with_branch(
+      project: @project, branch_name: "7736-pdf-export-for-imaging", title: "Pdf Export",
       gh_issue_number: 100, gh_issue_state: "open"
     )
 
@@ -92,19 +94,19 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "7736-pdf-export-for-imaging")
-    assert_equal 100, item.gh_issue_number
+    branch = find_branch(@project, "7736-pdf-export-for-imaging")
+    assert_equal 100, branch.work_item.gh_issue_number
   end
 
   test "skips branch prefix issue discovery for non-numeric branch prefixes" do
-    @project.work_items.create!(branch_name: "refactor-pdf-export-cycle", title: "Refactor")
+    create_work_item_with_branch(project: @project, branch_name: "refactor-pdf-export-cycle", title: "Refactor")
 
     stub_client
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "refactor-pdf-export-cycle")
-    assert_nil item.gh_issue_number
+    branch = find_branch(@project, "refactor-pdf-export-cycle")
+    assert_nil branch.work_item.gh_issue_number
   end
 
   test "skips when no remote origin" do
@@ -116,7 +118,10 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   end
 
   test "updates work items when PRs are merged" do
-    @project.work_items.create!(branch_name: "feat-merged", title: "Merged Feature", gh_pr_number: 50, gh_pr_state: "open")
+    create_work_item_with_branch(
+      project: @project, branch_name: "feat-merged", title: "Merged Feature",
+      gh_pr_number: 50, gh_pr_state: "open"
+    )
 
     stub_client(
       pr_list_merged: [{ "number" => 50, "title" => "Merged Feature", "state" => "MERGED", "headRefName" => "feat-merged" }]
@@ -124,12 +129,11 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "feat-merged")
-    assert_equal "merged", item.gh_pr_state
+    assert_equal "merged", find_branch(@project, "feat-merged").gh_pr_state
   end
 
   test "sync_merged_prs discovers PR number for items without one" do
-    @project.work_items.create!(branch_name: "feat-no-pr", title: "No PR Yet")
+    create_work_item_with_branch(project: @project, branch_name: "feat-no-pr", title: "No PR Yet")
 
     stub_client(
       pr_list_merged: [{ "number" => 77, "title" => "No PR Yet", "state" => "MERGED", "headRefName" => "feat-no-pr" }]
@@ -137,14 +141,14 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    item = @project.work_items.find_by(branch_name: "feat-no-pr")
-    assert_equal 77, item.gh_pr_number
-    assert_equal "merged", item.gh_pr_state
+    branch = find_branch(@project, "feat-no-pr")
+    assert_equal 77, branch.gh_pr_number
+    assert_equal "merged", branch.gh_pr_state
   end
 
   test "syncs unresolved review thread count via GraphQL" do
-    @project.work_items.create!(branch_name: "feat-a", title: "Feature A", gh_pr_number: 10, gh_pr_state: "open")
-    @project.work_items.create!(branch_name: "feat-b", title: "Feature B", gh_pr_number: 20, gh_pr_state: "open")
+    create_work_item_with_branch(project: @project, branch_name: "feat-a", title: "Feature A", gh_pr_number: 10, gh_pr_state: "open")
+    create_work_item_with_branch(project: @project, branch_name: "feat-b", title: "Feature B", gh_pr_number: 20, gh_pr_state: "open")
 
     stub_client(
       review_threads_batch: { 10 => 1, 20 => 2 }
@@ -152,8 +156,8 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    assert_equal 1, @project.work_items.find_by(gh_pr_number: 10).gh_pr_review_thread_count
-    assert_equal 2, @project.work_items.find_by(gh_pr_number: 20).gh_pr_review_thread_count
+    assert_equal 1, find_branch(@project, "feat-a").gh_pr_review_thread_count
+    assert_equal 2, find_branch(@project, "feat-b").gh_pr_review_thread_count
   end
 
   private

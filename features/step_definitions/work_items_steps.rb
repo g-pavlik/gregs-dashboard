@@ -3,19 +3,23 @@ Given("a prioritized work item {string} at position {int}") do |title, position|
 end
 
 Given("a prioritized work item {string} with branch {string} at position {int}") do |title, branch, position|
-  @project.work_items.create!(title: title, branch_name: branch, priority_position: position)
+  item = @project.work_items.create!(title: title, priority_position: position)
+  item.branches.create!(project: @project, branch_name: branch)
 end
 
 Given("a prioritized work item {string} with branch {string} and PR {int} and issue {int}") do |title, branch, pr, issue|
-  @project.work_items.create!(
+  item = @project.work_items.create!(
     title: title,
-    branch_name: branch,
-    gh_pr_number: pr,
-    gh_pr_state: "open",
-    gh_pr_review_decision: "approved",
     gh_issue_number: issue,
     gh_issue_state: "open",
     priority_position: 1
+  )
+  item.branches.create!(
+    project: @project,
+    branch_name: branch,
+    gh_pr_number: pr,
+    gh_pr_state: "open",
+    gh_pr_review_decision: "approved"
   )
 end
 
@@ -24,17 +28,18 @@ Given("an unprioritized work item {string}") do |title|
 end
 
 Given("an unprioritized work item {string} with branch {string}") do |title, branch|
-  @project.work_items.create!(title: title, branch_name: branch, worktree_path: "/work/#{branch}")
+  item = @project.work_items.create!(title: title)
+  item.branches.create!(project: @project, branch_name: branch, worktree_path: "/work/#{branch}")
 end
 
 Given("a child work item {string} with branch {string} under {string}") do |title, branch, parent_title|
   parent = WorkItem.find_by!(title: parent_title)
-  @project.work_items.create!(
+  item = @project.work_items.create!(
     title: title,
-    branch_name: branch,
     parent: parent,
     priority_position: nil
   )
+  item.branches.create!(project: @project, branch_name: branch)
 end
 
 Then("the prioritized list should have {int} work item(s)") do |count|
@@ -189,12 +194,15 @@ end
 # --- Status column steps ---
 
 Given("a prioritized work item {string} with PR state {string} at position {int}") do |title, pr_state, position|
-  @project.work_items.create!(
+  item = @project.work_items.create!(
     title: title,
+    priority_position: position
+  )
+  item.branches.create!(
+    project: @project,
     branch_name: "branch-#{title.parameterize}",
     gh_pr_number: 99,
-    gh_pr_state: pr_state,
-    priority_position: position
+    gh_pr_state: pr_state
   )
 end
 
@@ -207,8 +215,9 @@ Given("an unprioritized work item {string} with issue state {string}") do |title
 end
 
 Given("an unprioritized work item {string} with branch {string} and PR number {int}") do |title, branch, pr|
-  @project.work_items.create!(
-    title: title,
+  item = @project.work_items.create!(title: title)
+  item.branches.create!(
+    project: @project,
     branch_name: branch,
     gh_pr_number: pr,
     gh_pr_state: "open"
@@ -216,8 +225,9 @@ Given("an unprioritized work item {string} with branch {string} and PR number {i
 end
 
 Given("an unprioritized work item {string} with branch {string} and worktree {string}") do |title, branch, worktree|
-  @project.work_items.create!(
-    title: title,
+  item = @project.work_items.create!(title: title)
+  item.branches.create!(
+    project: @project,
     branch_name: branch,
     worktree_path: worktree
   )

@@ -4,19 +4,33 @@ class BranchSyncJob < ApplicationJob
     worktrees = parse_worktrees(project)
 
     branches.each do |branch|
-      item = project.work_items.find_or_initialize_by(branch_name: branch)
-      item.worktree_path = worktrees[branch]
-      item.title ||= branch.sub(/\A\d+-/, "").titleize
-      item.save!
+      wib = project.work_item_branches.find_by(branch_name: branch)
+      if wib
+        wib.update!(worktree_path: worktrees[branch])
+      else
+        work_item = find_work_item_by_worktree(project, worktrees[branch])
+        work_item ||= project.work_items.create!(title: branch.sub(/\A\d+-/, "").titleize)
+        work_item.branches.create!(
+          project: project,
+          branch_name: branch,
+          worktree_path: worktrees[branch]
+        )
+      end
     end
 
-    # Update worktree_path for existing items not in top branches
-    project.work_items.where.not(branch_name: [nil, ""] + branches).find_each do |item|
-      item.update!(worktree_path: worktrees[item.branch_name])
+    # Update worktree_path for existing branches not in top branches
+    project.work_item_branches.where.not(branch_name: branches).find_each do |wib|
+      wib.update!(worktree_path: worktrees[wib.branch_name])
     end
   end
 
   private
+
+  def find_work_item_by_worktree(project, worktree_path)
+    return nil if worktree_path.blank?
+    existing = project.work_item_branches.find_by(worktree_path: worktree_path)
+    existing&.work_item
+  end
 
   def parse_branches(project)
     path = Shellwords.escape(project.path)

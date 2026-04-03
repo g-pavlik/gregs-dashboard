@@ -2,6 +2,7 @@ require "test_helper"
 
 class DashboardControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include WorkItemTestHelper
 
   test "GET / returns 200" do
     get root_url
@@ -74,8 +75,8 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }
 
-    item = project.work_items.create!(
-      branch_name: "feature-test", title: "Feature Test",
+    item = create_work_item_with_branch(
+      project: project, branch_name: "feature-test", title: "Feature Test",
       priority_position: 1, gh_pr_number: 42, gh_pr_state: "open"
     )
 
@@ -94,8 +95,8 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }
 
-    project.work_items.create!(branch_name: "feature-test", title: "Feature Test", priority_position: 1)
-    project.work_items.create!(branch_name: "42-fix-bug", title: "Fix Bug", gh_pr_number: 10, gh_pr_state: "open")
+    create_work_item_with_branch(project: project, branch_name: "feature-test", title: "Feature Test", priority_position: 1)
+    create_work_item_with_branch(project: project, branch_name: "42-fix-bug", title: "Fix Bug", gh_pr_number: 10, gh_pr_state: "open")
 
     get root_url
 

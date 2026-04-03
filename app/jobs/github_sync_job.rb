@@ -19,17 +19,22 @@ class GithubSyncJob < ApplicationJob
     prs = client.pr_list_open
 
     prs.each do |pr|
-      item = project.work_items.find_or_initialize_by(branch_name: pr["headRefName"])
-      item.title ||= pr["title"]
-      item.gh_pr_number = pr["number"]
-      item.gh_pr_state = pr["state"]&.downcase
-      item.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
-      item.gh_pr_base_branch = pr["baseRefName"]
+      wib = project.work_item_branches.find_or_initialize_by(branch_name: pr["headRefName"])
+      if wib.new_record?
+        item = project.work_items.create!(title: pr["title"])
+        wib.work_item = item
+        wib.project = project
+      end
+      wib.gh_pr_number = pr["number"]
+      wib.gh_pr_state = pr["state"]&.downcase
+      wib.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
+      wib.gh_pr_base_branch = pr["baseRefName"]
       checks = derive_checks(pr["statusCheckRollup"])
-      item.gh_pr_checks_state = checks[:state]
-      item.gh_pr_checks_failed = checks[:failed]
-      link_closing_issues(item, pr["closingIssuesReferences"])
-      item.save!
+      wib.gh_pr_checks_state = checks[:state]
+      wib.gh_pr_checks_failed = checks[:failed]
+      link_closing_issues(wib.work_item, pr["closingIssuesReferences"])
+      wib.save!
+      wib.work_item.save! if wib.work_item.changed?
     end
 
     prs
@@ -38,28 +43,30 @@ class GithubSyncJob < ApplicationJob
   def sync_merged_prs(project, client)
     merged = client.pr_list_merged
     merged.each do |pr|
-      item = project.work_items.find_by(branch_name: pr["headRefName"])
-      next unless item
-      next if item.gh_pr_state == "merged"
+      wib = project.work_item_branches.find_by(branch_name: pr["headRefName"])
+      next unless wib
+      next if wib.gh_pr_state == "merged"
 
-      item.gh_pr_number ||= pr["number"]
-      item.gh_pr_state = pr["state"]&.downcase
-      item.save!
+      wib.gh_pr_number ||= pr["number"]
+      wib.gh_pr_state = pr["state"]&.downcase
+      wib.save!
     end
 
     merged
   end
 
   def sync_review_threads(project, client)
-    items = project.work_items.active.where.not(gh_pr_number: nil)
-    return if items.empty?
+    wibs = project.work_item_branches
+      .joins(:work_item).where(work_items: { archived: false })
+      .where.not(gh_pr_number: nil)
+    return if wibs.empty?
 
-    pr_numbers = items.pluck(:gh_pr_number)
+    pr_numbers = wibs.pluck(:gh_pr_number)
     counts = client.review_threads_batch(pr_numbers)
 
-    items.each do |item|
-      count = counts[item.gh_pr_number]
-      item.update!(gh_pr_review_thread_count: count) unless count.nil?
+    wibs.each do |wib|
+      count = counts[wib.gh_pr_number]
+      wib.update!(gh_pr_review_thread_count: count) unless count.nil?
     end
   end
 
@@ -88,28 +95,36 @@ class GithubSyncJob < ApplicationJob
     item = project.work_items.find_by(gh_issue_number: issue_number)
     return item if item
 
-    project.work_items.where("branch_name LIKE ?", "#{issue_number}-%").first
+    wib = project.work_item_branches.where("branch_name LIKE ?", "#{issue_number}-%").first
+    wib&.work_item
   end
 
   def discover_prs_from_branches(project, all_prs)
     pr_by_branch = all_prs.index_by { |pr| pr["headRefName"] }
 
-    project.work_items.active.where(gh_pr_number: nil).where.not(branch_name: nil).find_each do |item|
-      pr = pr_by_branch[item.branch_name]
+    project.work_item_branches
+      .joins(:work_item).where(work_items: { archived: false })
+      .where(gh_pr_number: nil).where.not(branch_name: nil).find_each do |wib|
+
+      pr = pr_by_branch[wib.branch_name]
       next if pr.blank?
 
-      item.gh_pr_number = pr["number"]
-      item.gh_pr_state = pr["state"]&.downcase
-      item.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
-      item.gh_pr_base_branch = pr["baseRefName"]
-      link_closing_issues(item, pr["closingIssuesReferences"])
-      item.save!
+      wib.gh_pr_number = pr["number"]
+      wib.gh_pr_state = pr["state"]&.downcase
+      wib.gh_pr_review_decision = pr["reviewDecision"]&.downcase.presence
+      wib.gh_pr_base_branch = pr["baseRefName"]
+      link_closing_issues(wib.work_item, pr["closingIssuesReferences"])
+      wib.save!
+      wib.work_item.save! if wib.work_item.changed?
     end
   end
 
   def discover_issues_from_branches(project, client)
-    project.work_items.active.where(gh_issue_number: nil).where.not(branch_name: nil).find_each do |item|
-      issue_number = item.branch_name[/\A(\d+)-/, 1]&.to_i
+    project.work_items.active.where(gh_issue_number: nil).includes(:branches).find_each do |item|
+      branch = item.branches.first
+      next unless branch
+
+      issue_number = branch.branch_name[/\A(\d+)-/, 1]&.to_i
       next unless issue_number
 
       issue = client.issue_view(issue_number)
@@ -126,7 +141,6 @@ class GithubSyncJob < ApplicationJob
     contexts = rollup.is_a?(Array) ? rollup : rollup&.dig("contexts")
     return {} if contexts.blank?
 
-    # Deduplicate by name — keep the latest (last) entry for each check
     by_name = {}
     contexts.each { |c| by_name[c["name"]] = c }
     checks = by_name.values

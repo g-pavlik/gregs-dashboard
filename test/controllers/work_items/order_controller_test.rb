@@ -5,9 +5,9 @@ class WorkItems::OrderControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     @project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
-    @item_a = @project.work_items.create!(title: "Item A", branch_name: "a")
-    @item_b = @project.work_items.create!(title: "Item B", branch_name: "b")
-    @item_c = @project.work_items.create!(title: "Item C", branch_name: "c")
+    @item_a = @project.work_items.create!(title: "Item A")
+    @item_b = @project.work_items.create!(title: "Item B")
+    @item_c = @project.work_items.create!(title: "Item C")
   end
 
   test "PATCH update sets priority_position in order" do

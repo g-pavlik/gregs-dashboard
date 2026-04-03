@@ -8,8 +8,8 @@ class DashboardController < ApplicationController
       @tmux_sessions = tmux_job.tmux_sessions || {}
 
       @github_repo = @project.github_repo
-      @ranked_items = flatten_with_children(@project.work_items.active.ranked.roots)
-      unranked_roots = @project.work_items.active.unranked.roots
+      @ranked_items = flatten_with_children(@project.work_items.active.ranked.roots.includes(:branches))
+      unranked_roots = @project.work_items.active.unranked.roots.includes(:branches)
         .sort_by { |item| [-item.importance_score(@tmux_sessions), item.updated_at ? -item.updated_at.to_f : 0] }
       @unranked_items = flatten_with_children(unranked_roots)
     else

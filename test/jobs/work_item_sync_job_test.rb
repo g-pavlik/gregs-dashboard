@@ -2,11 +2,12 @@ require "test_helper"
 
 class WorkItemSyncJobTest < ActiveSupport::TestCase
   include ActiveJob::TestHelper
+  include WorkItemTestHelper
 
   setup do
     @project = Project.create!(name: "Test", path: "/work/test-repo")
-    @item = @project.work_items.create!(
-      branch_name: "123-fix-auth", title: "Fix Auth",
+    @item = create_work_item_with_branch(
+      project: @project, branch_name: "123-fix-auth", title: "Fix Auth",
       gh_pr_number: 42, gh_pr_state: "open",
       gh_issue_number: 123, gh_issue_state: "open",
       priority_position: 1
@@ -30,11 +31,11 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal "merged", @item.gh_pr_state
-    assert_equal "approved", @item.gh_pr_review_decision
-    assert_equal "closed", @item.gh_issue_state
-    assert_not_nil @item.last_synced_at
+    branch = @item.branches.first.reload
+    assert_equal "merged", branch.gh_pr_state
+    assert_equal "approved", branch.gh_pr_review_decision
+    assert_equal "closed", @item.reload.gh_issue_state
+    assert_not_nil branch.last_synced_at
   end
 
   test "updates unresolved review thread count" do
@@ -46,8 +47,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal 3, @item.gh_pr_review_thread_count
+    assert_equal 3, @item.branches.first.reload.gh_pr_review_thread_count
   end
 
   test "skips archived items" do
@@ -55,9 +55,9 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal "open", @item.gh_pr_state
-    assert_nil @item.last_synced_at
+    branch = @item.branches.first.reload
+    assert_equal "open", branch.gh_pr_state
+    assert_nil branch.last_synced_at
   end
 
   test "syncs unranked items with default interval" do
@@ -71,18 +71,16 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal "merged", @item.gh_pr_state
-    assert_not_nil @item.last_synced_at
+    assert_equal "merged", @item.branches.first.reload.gh_pr_state
+    assert_not_nil @item.branches.first.last_synced_at
   end
 
-  test "skips recently synced items" do
-    @item.update!(last_synced_at: 1.minute.ago)
+  test "skips recently synced branches" do
+    @item.branches.first.update!(last_synced_at: 1.minute.ago)
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal "open", @item.gh_pr_state
+    assert_equal "open", @item.branches.first.reload.gh_pr_state
   end
 
   test "handles missing work item gracefully" do
@@ -99,22 +97,20 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal "closed", @item.gh_pr_state
-    assert_nil @item.gh_pr_review_decision
-    assert_not_nil @item.last_synced_at
+    branch = @item.branches.first.reload
+    assert_equal "closed", branch.gh_pr_state
+    assert_nil branch.gh_pr_review_decision
+    assert_not_nil branch.last_synced_at
   end
 
   test "syncs only issue when no PR number" do
-    @item.update!(gh_pr_number: nil, gh_pr_state: nil)
+    @item.branches.first.update!(gh_pr_number: nil, gh_pr_state: nil)
 
     stub_client(issue_view: { "state" => "CLOSED" })
 
     @job.perform(@item.id)
 
-    @item.reload
-    assert_equal "closed", @item.gh_issue_state
-    assert_not_nil @item.last_synced_at
+    assert_equal "closed", @item.reload.gh_issue_state
   end
 
   test "re-enqueues with delay based on position" do
@@ -130,8 +126,8 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   end
 
   test "discovers merged PR for branch-only item with no issue" do
-    item = @project.work_items.create!(
-      branch_name: "feature-branch", title: "Branch Only",
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "feature-branch", title: "Branch Only",
       priority_position: 1
     )
 
@@ -142,15 +138,15 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(item.id)
 
-    item.reload
-    assert_equal 99, item.gh_pr_number
-    assert_equal "merged", item.gh_pr_state
-    assert_not_nil item.last_synced_at
+    branch = item.branches.first.reload
+    assert_equal 99, branch.gh_pr_number
+    assert_equal "merged", branch.gh_pr_state
+    assert_not_nil branch.last_synced_at
   end
 
   test "does not discover PR when no merged PR exists" do
-    item = @project.work_items.create!(
-      branch_name: "feature-branch", title: "Branch Only",
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "feature-branch", title: "Branch Only",
       priority_position: 1
     )
 
@@ -159,9 +155,9 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(item.id)
 
-    item.reload
-    assert_nil item.gh_pr_number
-    assert_not_nil item.last_synced_at
+    branch = item.branches.first.reload
+    assert_nil branch.gh_pr_number
+    assert_not_nil branch.last_synced_at
   end
 
   test "broadcasts refresh when PR state changes" do
@@ -184,7 +180,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   end
 
   test "does not broadcast refresh when no fields change" do
-    @item.update!(gh_pr_review_thread_count: 0)
+    @item.branches.first.update!(gh_pr_review_thread_count: 0)
 
     stub_client(
       pr_view: { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] },
@@ -213,7 +209,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
       review_threads: 0
     )
     @job.perform(@item.id)
-    assert_equal "success", @item.reload.gh_pr_checks_state
+    assert_equal "success", @item.branches.first.reload.gh_pr_checks_state
   end
 
   test "updates checks state to failure when any check fails" do
@@ -226,9 +222,9 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
       review_threads: 0
     )
     @job.perform(@item.id)
-    @item.reload
-    assert_equal "failure", @item.gh_pr_checks_state
-    assert_equal "Lint", @item.gh_pr_checks_failed
+    branch = @item.branches.first.reload
+    assert_equal "failure", branch.gh_pr_checks_state
+    assert_equal "Lint", branch.gh_pr_checks_failed
   end
 
   test "deduplicates checks by name keeping latest entry" do
@@ -242,9 +238,9 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
       review_threads: 0
     )
     @job.perform(@item.id)
-    @item.reload
-    assert_equal "success", @item.gh_pr_checks_state
-    assert_nil @item.gh_pr_checks_failed
+    branch = @item.branches.first.reload
+    assert_equal "success", branch.gh_pr_checks_state
+    assert_nil branch.gh_pr_checks_failed
   end
 
   test "updates checks state to pending when checks are running" do
@@ -256,15 +252,13 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
       review_threads: 0
     )
     @job.perform(@item.id)
-    assert_equal "pending", @item.reload.gh_pr_checks_state
+    assert_equal "pending", @item.branches.first.reload.gh_pr_checks_state
   end
 
   test "gh pr view command does not include unsupported fields" do
     commands_run = []
     client = GithubClient.new("Org/repo")
-    original_run = client.method(:send).call(:run, "echo test") # just to get access
 
-    # Intercept the run method to capture commands
     client.define_singleton_method(:run) do |cmd|
       commands_run << cmd
       if cmd.include?("gh pr view")
