@@ -29,6 +29,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "enqueues SyncAllJob instead of running synchronously" do
+    Rails.cache.clear
     project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
 
     assert_enqueued_with(job: SyncAllJob, args: [project]) do
@@ -36,6 +37,23 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :success
+  end
+
+  test "debounces SyncAllJob on rapid page loads" do
+    Rails.cache.clear
+    Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+
+    original_perform = SyncAllJob.instance_method(:perform)
+    SyncAllJob.define_method(:perform) { |_project| }
+
+    get root_url
+    get root_url
+    get root_url
+
+    enqueued = queue_adapter.enqueued_jobs.select { |j| j["job_class"] == "SyncAllJob" }
+    assert_equal 1, enqueued.size
+  ensure
+    SyncAllJob.define_method(:perform, original_perform) if original_perform
   end
 
   test "includes turbo_stream_from for project subscription" do

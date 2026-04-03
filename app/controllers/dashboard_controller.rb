@@ -1,7 +1,7 @@
 class DashboardController < ApplicationController
   def index
     if @project.persisted?
-      SyncAllJob.perform_later(@project)
+      enqueue_sync
 
       tmux_job = TmuxSyncJob.new
       tmux_job.perform(@project)
@@ -20,6 +20,13 @@ class DashboardController < ApplicationController
   end
 
   private
+
+  def enqueue_sync
+    cache_key = "sync_all_enqueued:#{@project.id}"
+    return if Rails.cache.read(cache_key)
+    Rails.cache.write(cache_key, true, expires_in: 30.seconds)
+    SyncAllJob.perform_later(@project)
+  end
 
   def flatten_with_children(items)
     items.flat_map { |item| subtree_rows(item, 0) }
