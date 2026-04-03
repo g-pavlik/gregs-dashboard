@@ -5,9 +5,9 @@ class GithubSyncJob < ApplicationJob
 
     client = GithubClient.new(repo)
 
-    sync_prs(project, client)
-    sync_merged_prs(project, client)
-    discover_prs_from_branches(project, client)
+    all_prs = sync_prs(project, client)
+    all_prs += sync_merged_prs(project, client)
+    discover_prs_from_branches(project, all_prs)
     sync_review_threads(project, client)
     sync_issues(project, client)
     discover_issues_from_branches(project, client)
@@ -31,6 +31,8 @@ class GithubSyncJob < ApplicationJob
       link_closing_issues(item, pr["closingIssuesReferences"])
       item.save!
     end
+
+    prs
   end
 
   def sync_merged_prs(project, client)
@@ -44,6 +46,8 @@ class GithubSyncJob < ApplicationJob
       item.gh_pr_state = pr["state"]&.downcase
       item.save!
     end
+
+    merged
   end
 
   def sync_review_threads(project, client)
@@ -87,10 +91,11 @@ class GithubSyncJob < ApplicationJob
     project.work_items.where("branch_name LIKE ?", "#{issue_number}-%").first
   end
 
-  def discover_prs_from_branches(project, client)
+  def discover_prs_from_branches(project, all_prs)
+    pr_by_branch = all_prs.index_by { |pr| pr["headRefName"] }
+
     project.work_items.active.where(gh_pr_number: nil).where.not(branch_name: nil).find_each do |item|
-      prs = client.pr_list_by_branch(item.branch_name)
-      pr = prs.first
+      pr = pr_by_branch[item.branch_name]
       next if pr.blank?
 
       item.gh_pr_number = pr["number"]
