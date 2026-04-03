@@ -65,18 +65,11 @@ export default class extends Controller {
 
   demote(event) {
     const row = event.target.closest("tr")
-    const children = this.#childrenOf(row)
-    const rows = [row, ...children]
-
-    const unprioritizedList = this.element.querySelector("[data-testid='unprioritized-list']")
-    this.#animate(rows, () => {
-      const first = unprioritizedList.firstChild
-      unprioritizedList.insertBefore(row, first)
-      this.#insertChildrenAfter(row, children)
-      this.#persistOrder()
-    }, () => {
-      this.#updateButtons(row, "unprioritized")
-    })
+    if (row.hasAttribute("data-tmux")) {
+      this.#moveToBottomOfPrioritized(row)
+    } else {
+      this.#moveToUnprioritized(row)
+    }
   }
 
   archive(event) {
@@ -228,6 +221,28 @@ export default class extends Controller {
     children.forEach((r) => {
       prev.after(r)
       prev = r
+    })
+  }
+
+  #moveToBottomOfPrioritized(row) {
+    const children = this.#childrenOf(row)
+    this.#animate([row, ...children], () => {
+      this.prioritizedTarget.appendChild(row)
+      children.forEach((r) => this.prioritizedTarget.appendChild(r))
+      this.#persistOrder()
+    })
+  }
+
+  #moveToUnprioritized(row) {
+    const children = this.#childrenOf(row)
+    const unprioritizedList = this.element.querySelector("[data-testid='unprioritized-list']")
+    this.#animate([row, ...children], () => {
+      const first = unprioritizedList.firstChild
+      unprioritizedList.insertBefore(row, first)
+      this.#insertChildrenAfter(row, children)
+      this.#persistOrder()
+    }, () => {
+      this.#updateButtons(row, "unprioritized")
     })
   }
 

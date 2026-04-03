@@ -111,7 +111,7 @@ end
 
 When("I click demote on the first prioritized item") do
   within "[data-testid='prioritized-list']" do
-    find("button[data-action='click->sortable#demote']").click
+    all("button[data-action='click->sortable#demote']").first.click
   end
 end
 
@@ -234,6 +234,16 @@ end
 
 Given("an archived work item {string} with worktree {string}") do |title, worktree|
   @project.work_items.create!(title: title, archived: true, worktree_path: worktree, branch_name: File.basename(worktree))
+end
+
+Given("tmux sessions are active for {string}") do |title|
+  item = @project.work_items.find_by!(title: title)
+  @tmux_items ||= {}
+  @tmux_items[item.id] = "session-#{item.id}"
+
+  fake_sessions = @tmux_items
+  TmuxSyncJob.define_method(:perform) { |_project| }
+  TmuxSyncJob.define_method(:tmux_sessions) { fake_sessions }
 end
 
 When("dangling sessions are checked") do

@@ -73,6 +73,17 @@ Feature: Work Items
     Then the unprioritized list should have 1 work item
     And the prioritized list should have 0 work items
 
+  @dangling_sessions
+  Scenario: Demote moves item to bottom of prioritized list when tmux session active
+    Given a project exists
+    And a prioritized work item "Alpha" at position 1
+    And a prioritized work item "Beta" at position 2
+    And tmux sessions are active for "Alpha"
+    When I visit the dashboard
+    And I click demote on the first prioritized item
+    Then "Beta" should appear before "Alpha" in the prioritized list
+    And the prioritized list should have 2 work items
+
   Scenario: Stacked items are indented with no sort controls on children
     Given a project exists
     And a prioritized work item "Parent Feature" with branch "feature-main" at position 1

@@ -2,7 +2,7 @@
 <% cache [item, tmux_sessions[item.id], local_assigns[:github_repo], section, depth] do %>
 <% is_child = depth > 0 %>
 <% done = work_item_done?(item) %>
-<tr class="border-b border-border-muted<%= ' opacity-50' if done %>" data-testid="work-item-row" data-title="<%= item.title %>" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %>>
+<tr class="border-b border-border-muted<%= ' opacity-50' if done %>" data-testid="work-item-row" data-title="<%= item.title %>" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %> <%= 'data-tmux' if tmux_sessions[item.id] %>>
   <td class="w-8 py-2 pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child || section == :dangling %>>
     <% unless is_child || section == :dangling %>
       <div class="flex items-center gap-1">
