@@ -79,6 +79,34 @@ class GithubClientTest < ActiveSupport::TestCase
     assert_equal({}, counts)
   end
 
+  test "caches responses and avoids duplicate API calls" do
+    Rails.cache.clear
+    call_count = 0
+    @client.define_singleton_method(:run) do |cmd|
+      call_count += 1
+      { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] }.to_json
+    end
+
+    @client.pr_view(7686)
+    @client.pr_view(7686)
+
+    assert_equal 1, call_count
+  end
+
+  test "different arguments produce separate cache entries" do
+    Rails.cache.clear
+    call_count = 0
+    @client.define_singleton_method(:run) do |cmd|
+      call_count += 1
+      { "state" => "OPEN" }.to_json
+    end
+
+    @client.pr_view(100)
+    @client.pr_view(200)
+
+    assert_equal 2, call_count
+  end
+
   test "handles invalid JSON gracefully" do
     stub_run("gh pr list", "not valid json")
 
