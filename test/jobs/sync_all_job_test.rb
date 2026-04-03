@@ -199,6 +199,40 @@ class SyncAllJobTest < ActiveSupport::TestCase
     Turbo::StreamsChannel.define_singleton_method(:broadcast_refresh_to, original)
   end
 
+  test "does not archive item with merged PR when worktree present" do
+    item = @project.work_items.create!(
+      branch_name: "feat-done", title: "Done Feature",
+      gh_pr_number: 50, gh_pr_state: "merged",
+      worktree_path: "/work/feat-done"
+    )
+
+    @job.perform(@project)
+
+    assert_not item.reload.archived
+  end
+
+  test "archives item with merged PR when worktree removed" do
+    item = @project.work_items.create!(
+      branch_name: "feat-done", title: "Done Feature",
+      gh_pr_number: 50, gh_pr_state: "merged",
+      worktree_path: nil
+    )
+
+    @job.perform(@project)
+
+    assert item.reload.archived
+  end
+
+  test "does not archive branch-only item with no PR or issue" do
+    item = @project.work_items.create!(
+      branch_name: "feat-wip", title: "WIP Feature"
+    )
+
+    @job.perform(@project)
+
+    assert_not item.reload.archived
+  end
+
   test "link_stacks ignores items with no matching parent branch" do
     @project.work_items.create!(
       branch_name: "feature-orphan",

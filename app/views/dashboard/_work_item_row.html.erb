@@ -6,8 +6,10 @@
   <td class="w-8 py-2 pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child || section == :dangling %>>
     <% unless is_child || section == :dangling %>
       <div class="flex items-center gap-1">
-        <% if done %>
-          <button data-action="click->sortable#archive" title="Archive" class="cursor-pointer rounded border border-transparent px-1 leading-none text-state-merged hover:text-text-primary hover:border-border-muted">✓</button>
+        <% if done && !tmux_sessions[item.id] && local_assigns[:section] == :prioritized %>
+          <button data-action="click->sortable#demote" title="Mark complete" class="cursor-pointer rounded border border-transparent px-1 leading-none text-state-merged hover:text-text-primary hover:border-border-muted">✓</button>
+        <% elsif done %>
+          <%# grayed out, no action — tmux active or unranked %>
         <% elsif local_assigns[:section] == :prioritized %>
           <span class="cursor-grab">⠿</span>
           <button data-action="click->sortable#moveUp" title="Move up" class="cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted">↑</button>

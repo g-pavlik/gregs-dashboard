@@ -40,18 +40,12 @@ class SyncAllJob < ApplicationJob
   end
 
   def archive_stale_items(project)
-    project.work_items.active.where(branch_name: nil).or(
-      project.work_items.active.where.not(branch_name: nil).where(
-        "branch_name NOT IN (?)", project.work_items.active.where.not(branch_name: nil).pluck(:branch_name)
-      )
-    )
-    # Archive items with no branch, no open issue, and no open PR
     project.work_items.active.find_each do |item|
       next if item.priority_position.present?
-      next if item.branch_name.present? && item.worktree_path.present?
+      next if item.worktree_path.present?
       next if item.gh_issue_state == "open"
       next if item.gh_pr_state == "open"
-      next if item.branch_name.present? # keep branch-only items active
+      next if item.branch_name.present? && item.gh_pr_state.blank? && item.gh_issue_state.blank?
 
       item.update!(archived: true)
     end
