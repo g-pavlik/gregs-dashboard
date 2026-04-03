@@ -73,7 +73,7 @@ Feature: Work Items
     Then the unprioritized list should have 1 work item
     And the prioritized list should have 0 work items
 
-  @dangling_sessions
+  @tmux_sessions
   Scenario: Demote moves item to bottom of prioritized list when tmux session active
     Given a project exists
     And a prioritized work item "Alpha" at position 1
@@ -176,36 +176,6 @@ Feature: Work Items
     When I visit the dashboard
     Then "Has PR" should appear before "Has Worktree" in the unprioritized list
     And "Has Worktree" should appear before "Branch Only" in the unprioritized list
-
-  Scenario: Dangling section hidden when no dangling items
-    Given a project exists
-    And a prioritized work item "Active Item" at position 1
-    When I visit the dashboard
-    Then I should not see "Needs Cleanup"
-
-  @dangling_sessions
-  Scenario: Dangling section visible for archived item with active tmux session
-    Given a project exists
-    And an archived work item "Old Feature" with worktree "/work/old-feature"
-    And a prioritized work item "Active Item" at position 1
-    When I visit the dashboard
-    And dangling sessions are checked
-    Then I should see "Needs Cleanup"
-    And the dangling list should have 1 work item
-    And I should see "Old Feature" in the dangling section
-
-  @dangling_sessions
-  Scenario: Dangling items have no sort controls
-    Given a project exists
-    And an archived work item "Stale Feature" with worktree "/work/stale-feature"
-    And a prioritized work item "Active Item" at position 1
-    When I visit the dashboard
-    And dangling sessions are checked
-    Then the dangling list should have no drag handles
-    And the dangling list should have no move up buttons
-    And the dangling list should have no move down buttons
-    And the dangling list should have no promote buttons
-    And the dangling list should have no demote buttons
 
   Scenario: Shows placeholder when no work items
     When I visit the dashboard

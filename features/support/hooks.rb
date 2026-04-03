@@ -7,12 +7,12 @@ After do
   SyncAllJob.define_method(:perform, @original_sync_all_perform) if @original_sync_all_perform
 end
 
-Before("@dangling_sessions") do
+Before("@tmux_sessions") do
   @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
   @original_tmux_sessions = TmuxSyncJob.instance_method(:tmux_sessions)
 end
 
-After("@dangling_sessions") do
+After("@tmux_sessions") do
   TmuxSyncJob.define_method(:perform, @original_tmux_perform) if @original_tmux_perform
   TmuxSyncJob.define_method(:tmux_sessions, @original_tmux_sessions) if @original_tmux_sessions
 end

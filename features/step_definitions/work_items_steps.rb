@@ -230,11 +230,7 @@ Then("I should see status {string} for {string}") do |status, title|
   end
 end
 
-# --- Dangling sessions steps ---
-
-Given("an archived work item {string} with worktree {string}") do |title, worktree|
-  @project.work_items.create!(title: title, archived: true, worktree_path: worktree, branch_name: File.basename(worktree))
-end
+# --- Tmux session steps ---
 
 Given("tmux sessions are active for {string}") do |title|
   item = @project.work_items.find_by!(title: title)
@@ -244,56 +240,6 @@ Given("tmux sessions are active for {string}") do |title|
   fake_sessions = @tmux_items
   TmuxSyncJob.define_method(:perform) { |_project| }
   TmuxSyncJob.define_method(:tmux_sessions) { fake_sessions }
-end
-
-When("dangling sessions are checked") do
-  # Stub TmuxSyncJob to return sessions for archived items with worktrees
-  archived_with_worktree = @project.work_items.where(archived: true).where.not(worktree_path: nil)
-  fake_sessions = archived_with_worktree.each_with_object({}) { |item, h| h[item.id] = "session-#{item.id}" }
-  TmuxSyncJob.define_method(:perform) { |_project| }
-  TmuxSyncJob.define_method(:tmux_sessions) { fake_sessions }
-  # Revisit so the controller picks up tmux data
-  visit root_path
-end
-
-Then("the dangling list should have {int} work item(s)") do |count|
-  assert_selector "[data-testid='dangling-list'] [data-testid='work-item-row']", count: count
-end
-
-Then("I should see {string} in the dangling section") do |text|
-  within "[data-testid='dangling-list']" do
-    assert_text text
-  end
-end
-
-Then("the dangling list should have no drag handles") do
-  within "[data-testid='dangling-list']" do
-    assert_no_selector "[data-drag-handle]"
-  end
-end
-
-Then("the dangling list should have no move up buttons") do
-  within "[data-testid='dangling-list']" do
-    assert_no_selector "button[data-action='click->sortable#moveUp']"
-  end
-end
-
-Then("the dangling list should have no move down buttons") do
-  within "[data-testid='dangling-list']" do
-    assert_no_selector "button[data-action='click->sortable#moveDown']"
-  end
-end
-
-Then("the dangling list should have no promote buttons") do
-  within "[data-testid='dangling-list']" do
-    assert_no_selector "button[data-action='click->sortable#promote']"
-  end
-end
-
-Then("the dangling list should have no demote buttons") do
-  within "[data-testid='dangling-list']" do
-    assert_no_selector "button[data-action='click->sortable#demote']"
-  end
 end
 
 # --- Importance score sorting steps ---

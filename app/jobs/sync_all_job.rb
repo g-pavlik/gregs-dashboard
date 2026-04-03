@@ -13,19 +13,12 @@ class SyncAllJob < ApplicationJob
     schedule_item_syncs(project)
 
     broadcast_refresh(project)
-    schedule_dangling_recheck(project)
   end
 
   private
 
   def broadcast_refresh(project)
     Turbo::StreamsChannel.broadcast_refresh_to(project)
-  end
-
-  def schedule_dangling_recheck(project)
-    has_dangling = project.work_items.where(archived: true)
-      .where(id: @tmux_sessions.keys).exists?
-    DanglingSessionsJob.set(wait: 1.minute).perform_later(project) if has_dangling
   end
 
   def promote_tmux_items(project)

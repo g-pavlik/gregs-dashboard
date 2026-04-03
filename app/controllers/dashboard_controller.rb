@@ -12,14 +12,10 @@ class DashboardController < ApplicationController
       unranked_roots = @project.work_items.active.unranked.roots
         .sort_by { |item| [-item.importance_score(@tmux_sessions), item.updated_at ? -item.updated_at.to_f : 0] }
       @unranked_items = flatten_with_children(unranked_roots)
-
-      dangling = @project.work_items.where(archived: true).where(id: @tmux_sessions.keys)
-      @dangling_items = dangling.any? ? dangling : WorkItem.none
     else
       @tmux_sessions = {}
       @ranked_items = []
       @unranked_items = []
-      @dangling_items = WorkItem.none
     end
   end
 
