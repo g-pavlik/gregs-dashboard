@@ -46,6 +46,7 @@ class GithubSyncJob < ApplicationJob
       wib = project.work_item_branches.find_by(branch_name: pr["headRefName"])
       next unless wib
       next if wib.gh_pr_state == "merged"
+      next if wib.gh_pr_state == "open" && wib.gh_pr_number != pr["number"]
 
       wib.gh_pr_number ||= pr["number"]
       wib.gh_pr_state = pr["state"]&.downcase

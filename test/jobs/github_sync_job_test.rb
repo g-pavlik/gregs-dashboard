@@ -117,6 +117,23 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal 0, @project.work_items.count
   end
 
+  test "sync_merged_prs does not overwrite open PR with older merged PR on same branch" do
+    create_work_item_with_branch(
+      project: @project, branch_name: "reused-branch", title: "Reused Branch",
+      gh_pr_number: 200, gh_pr_state: "open", gh_pr_review_decision: "review_required"
+    )
+
+    stub_client(
+      pr_list_merged: [{ "number" => 100, "title" => "Old PR", "state" => "MERGED", "headRefName" => "reused-branch" }]
+    )
+
+    @job.perform(@project)
+
+    branch = find_branch(@project, "reused-branch")
+    assert_equal "open", branch.gh_pr_state
+    assert_equal 200, branch.gh_pr_number
+  end
+
   test "updates work items when PRs are merged" do
     create_work_item_with_branch(
       project: @project, branch_name: "feat-merged", title: "Merged Feature",
