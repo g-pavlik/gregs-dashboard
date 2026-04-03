@@ -1,7 +1,7 @@
 class SyncAllJob < ApplicationJob
   def perform(project)
     BranchSyncJob.perform_now(project)
-    GithubSyncJob.perform_now(project)
+    GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
 
     tmux_job = TmuxSyncJob.new
     tmux_job.perform(project)
@@ -19,6 +19,13 @@ class SyncAllJob < ApplicationJob
 
   def broadcast_refresh(project)
     Turbo::StreamsChannel.broadcast_refresh_to(project)
+  end
+
+  def github_recently_synced?(project)
+    cache_key = "github_sync:#{project.id}"
+    return true if Rails.cache.read(cache_key)
+    Rails.cache.write(cache_key, true, expires_in: 2.minutes)
+    false
   end
 
   def promote_tmux_items(project)

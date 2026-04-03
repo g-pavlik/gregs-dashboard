@@ -233,6 +233,27 @@ class SyncAllJobTest < ActiveSupport::TestCase
     assert_not item.reload.archived
   end
 
+  test "GithubSyncJob runs on first sync" do
+    Rails.cache.clear
+    github_call_count = 0
+    GithubSyncJob.define_method(:perform) { |_project| github_call_count += 1 }
+
+    @job.perform(@project)
+
+    assert_equal 1, github_call_count
+  end
+
+  test "GithubSyncJob skipped when recently synced" do
+    Rails.cache.clear
+    github_call_count = 0
+    GithubSyncJob.define_method(:perform) { |_project| github_call_count += 1 }
+
+    @job.perform(@project)
+    @job.perform(@project)
+
+    assert_equal 1, github_call_count
+  end
+
   test "link_stacks ignores items with no matching parent branch" do
     @project.work_items.create!(
       branch_name: "feature-orphan",
