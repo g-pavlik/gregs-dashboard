@@ -13,6 +13,7 @@ class SyncAllJob < ApplicationJob
     schedule_item_syncs(project)
 
     broadcast_refresh(project)
+    schedule_tmux_poll(project)
   end
 
   private
@@ -59,6 +60,13 @@ class SyncAllJob < ApplicationJob
     project.work_items.active.unranked.where(id: @tmux_sessions.keys).each do |item|
       WorkItemSyncJob.set(wait: 5.minutes).perform_later(item.id)
     end
+  end
+
+  def schedule_tmux_poll(project)
+    cache_key = "tmux_poll_running:#{project.id}"
+    return if Rails.cache.read(cache_key)
+    Rails.cache.write(cache_key, true, expires_in: 1.minute)
+    TmuxPollJob.set(wait: TmuxPollJob::POLL_INTERVAL).perform_later(project)
   end
 
   def link_stacks(project)
