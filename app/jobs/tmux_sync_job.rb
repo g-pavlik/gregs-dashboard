@@ -1,8 +1,9 @@
 class TmuxSyncJob < ApplicationJob
-  attr_reader :tmux_sessions
+  attr_reader :tmux_sessions, :branch_tmux_sessions
 
    def perform(project)
     @tmux_sessions = {}
+    @branch_tmux_sessions = {}
     return if project.tmux_socket_path.blank?
 
     sessions = parse_sessions(project)
@@ -25,7 +26,10 @@ class TmuxSyncJob < ApplicationJob
   def match_sessions_to_work_items(project, sessions)
     project.work_item_branches.with_worktree.find_each do |wib|
       session_name = sessions[wib.worktree_path]
-      @tmux_sessions[wib.work_item_id] = session_name if session_name
+      if session_name
+        @tmux_sessions[wib.work_item_id] = session_name
+        @branch_tmux_sessions[wib.id] = session_name
+      end
     end
   end
 end

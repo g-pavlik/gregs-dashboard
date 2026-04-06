@@ -6,6 +6,7 @@ class DashboardController < ApplicationController
       tmux_job = TmuxSyncJob.new
       tmux_job.perform(@project)
       @tmux_sessions = tmux_job.tmux_sessions || {}
+      @branch_tmux_sessions = tmux_job.branch_tmux_sessions || {}
 
       @github_repo = @project.github_repo
       @ranked_items = flatten_with_children(@project.work_items.active.ranked.roots.includes(:branches))
@@ -14,6 +15,7 @@ class DashboardController < ApplicationController
       @unranked_items = flatten_with_children(unranked_roots)
     else
       @tmux_sessions = {}
+      @branch_tmux_sessions = {}
       @ranked_items = []
       @unranked_items = []
     end
