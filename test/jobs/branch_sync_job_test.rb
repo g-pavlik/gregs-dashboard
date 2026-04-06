@@ -171,4 +171,73 @@ class BranchSyncJobTest < ActiveSupport::TestCase
     assert_equal "/work/my-worktree", new_branch.worktree_path
     assert_equal 2, item.branches.count
   end
+
+  test "switching worktree to existing branch shares it across work items" do
+    item_a = create_work_item_with_branch(
+      project: @project, branch_name: "branch-a",
+      title: "Work Item A", worktree_path: "/work/my-worktree"
+    )
+    item_b = create_work_item_with_branch(
+      project: @project, branch_name: "branch-b",
+      title: "Work Item B", worktree_path: nil
+    )
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("for-each-ref")
+        "branch-b\n"
+      elsif cmd.include?("worktree list")
+        <<~PORCELAIN
+          worktree /work/test-repo
+          branch refs/heads/main
+
+          worktree /work/my-worktree
+          branch refs/heads/branch-b
+
+        PORCELAIN
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    # branch-b should now also be on item_a (via worktree match)
+    assert item_a.branches.exists?(branch_name: "branch-b")
+    # branch-b still exists on item_b too (shared)
+    assert item_b.branches.exists?(branch_name: "branch-b")
+    # the new record on item_a has the worktree path
+    new_wib = item_a.branches.find_by(branch_name: "branch-b")
+    assert_equal "/work/my-worktree", new_wib.worktree_path
+  end
+
+  test "new worktree for existing branch creates new work item" do
+    item_a = create_work_item_with_branch(
+      project: @project, branch_name: "shared-branch",
+      title: "Original Work Item", worktree_path: nil
+    )
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("for-each-ref")
+        "shared-branch\n"
+      elsif cmd.include?("worktree list")
+        <<~PORCELAIN
+          worktree /work/test-repo
+          branch refs/heads/main
+
+          worktree /work/new-worktree
+          branch refs/heads/shared-branch
+
+        PORCELAIN
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    # No existing worktree match, no worktree on any branch — but branch exists
+    # Should update the existing branch record's worktree_path (found by branch name)
+    wib = item_a.branches.find_by(branch_name: "shared-branch")
+    assert_equal "/work/new-worktree", wib.worktree_path
+  end
 end

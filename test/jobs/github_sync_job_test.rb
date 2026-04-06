@@ -163,6 +163,32 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal "merged", branch.gh_pr_state
   end
 
+  test "sync_prs updates all work_item_branches sharing a branch name" do
+    item_a = create_work_item_with_branch(project: @project, branch_name: "shared-branch", title: "Item A")
+    item_b = @project.work_items.create!(title: "Item B")
+    item_b.branches.create!(project: @project, branch_name: "shared-branch")
+
+    stub_client(
+      pr_list_open: [
+        {
+          "number" => 55, "title" => "Shared PR", "state" => "OPEN",
+          "reviewDecision" => nil, "baseRefName" => "main",
+          "headRefName" => "shared-branch",
+          "statusCheckRollup" => []
+        }
+      ]
+    )
+
+    @job.perform(@project)
+
+    wibs = @project.work_item_branches.where(branch_name: "shared-branch")
+    assert_equal 2, wibs.count
+    wibs.each do |wib|
+      assert_equal 55, wib.gh_pr_number
+      assert_equal "open", wib.gh_pr_state
+    end
+  end
+
   test "syncs unresolved review thread count via GraphQL" do
     create_work_item_with_branch(project: @project, branch_name: "feat-a", title: "Feature A", gh_pr_number: 10, gh_pr_state: "open")
     create_work_item_with_branch(project: @project, branch_name: "feat-b", title: "Feature B", gh_pr_number: 20, gh_pr_state: "open")

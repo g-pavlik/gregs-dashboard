@@ -3,7 +3,7 @@ class WorkItemBranch < ApplicationRecord
   belongs_to :project
 
   validates :branch_name, presence: true
-  validates :branch_name, uniqueness: { scope: :project_id }
+  validates :branch_name, uniqueness: { scope: :work_item_id }
 
   scope :with_open_pr, -> { where(gh_pr_state: "open") }
   scope :with_any_pr, -> { where.not(gh_pr_number: nil) }

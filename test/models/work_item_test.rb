@@ -140,11 +140,19 @@ class WorkItemTest < ActiveSupport::TestCase
     end
   end
 
-  test "unique index on project_id and branch_name for work_item_branches" do
-    item = create_work_item_with_branch(project: @project, branch_name: "dupe", title: "First")
+  test "same branch can exist on different work items" do
+    item1 = create_work_item_with_branch(project: @project, branch_name: "shared", title: "First")
     item2 = @project.work_items.create!(title: "Second")
+    assert_nothing_raised do
+      item2.branches.create!(project: @project, branch_name: "shared")
+    end
+    assert_equal 2, @project.work_item_branches.where(branch_name: "shared").count
+  end
+
+  test "same branch cannot appear twice on the same work item" do
+    item = create_work_item_with_branch(project: @project, branch_name: "dupe", title: "First")
     assert_raises(ActiveRecord::RecordInvalid) do
-      item2.branches.create!(project: @project, branch_name: "dupe")
+      item.branches.create!(project: @project, branch_name: "dupe")
     end
   end
 end

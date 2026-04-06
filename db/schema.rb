@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_03_145452) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_06_120000) do
   create_table "projects", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -34,8 +34,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_03_145452) do
     t.datetime "updated_at", null: false
     t.integer "work_item_id", null: false
     t.string "worktree_path"
-    t.index ["project_id", "branch_name"], name: "index_work_item_branches_on_project_id_and_branch_name", unique: true
+    t.index ["project_id", "branch_name"], name: "index_work_item_branches_on_project_id_and_branch_name"
     t.index ["project_id"], name: "index_work_item_branches_on_project_id"
+    t.index ["work_item_id", "branch_name"], name: "index_work_item_branches_on_work_item_id_and_branch_name", unique: true
     t.index ["work_item_id"], name: "index_work_item_branches_on_work_item_id"
   end
 
