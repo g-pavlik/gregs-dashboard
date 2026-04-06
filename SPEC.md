@@ -36,22 +36,49 @@ An aggregate entity that accumulates detail over time. Can be seeded from any of
 - A **GitHub issue** assigned to the user
 - A **GitHub PR** authored by the user
 
+A work item relates to one or more branches via `WorkItemBranch`. Issues stay at the work item level; PR data lives on branches.
+
 #### Fields
 
 | Field | Source | Notes |
 |---|---|---|
 | `title` | User-editable, defaults to branch/issue/PR title | Short name for the table |
-| `branch_name` | `git branch` / `git worktree list` | May be nil (issue-only items) |
-| `worktree_path` | `git worktree list --porcelain` | Nil if branch not checked out in worktree |
-| `tmux_session_active` | tmux API via socket | Boolean, derived at display time |
 | `gh_issue_number` | GitHub API | Nil if no associated issue |
 | `gh_issue_state` | GitHub API | open/closed |
+| `priority_position` | DB | Ordinal. Null = unranked |
+| `archived` | DB | Soft-delete for completed items |
+| `ancestry` | ancestry gem | For stack parent/child relationships |
+| `project_id` | FK to Project | |
+
+### WorkItemBranch
+
+Tracks a branch (and its associated PR) linked to a work item. One work item can have many branches. The same branch name can appear on multiple work items (unique on `work_item_id + branch_name`).
+
+#### Fields
+
+| Field | Source | Notes |
+|---|---|---|
+| `branch_name` | `git branch` / `git worktree list` | Not null |
+| `worktree_path` | `git worktree list --porcelain` | Nil if branch not checked out in worktree |
 | `gh_pr_number` | GitHub API | Nil if no PR yet |
 | `gh_pr_state` | GitHub API | open/closed/merged |
 | `gh_pr_review_decision` | GitHub API | approved/changes_requested/review_required |
 | `gh_pr_base_branch` | GitHub API | For stack detection |
-| `priority_position` | DB (acts_as_list or similar) | Ordinal. Null = unranked |
-| `project_id` | FK to Project | |
+| `gh_pr_checks_state` | GitHub API | Aggregate CI status |
+| `gh_pr_checks_failed` | GitHub API | Names of failed checks |
+| `gh_pr_review_thread_count` | GitHub API | Count of review threads |
+| `last_synced_at` | App | Per-branch sync tracking |
+| `work_item_id` | FK to WorkItem | |
+| `project_id` | FK to Project | Denormalized for direct lookups |
+
+#### Display Rules
+
+- `WorkItemBranch.for_display` returns all branches with open PRs, or the single most-recently-updated merged-PR branch if none are open
+- `WorkItem.display_pr_state` aggregates: "open" if any branch has open PR, "merged" if any merged, else first state
+
+#### Branch Sharing
+
+When a worktree is switched to a branch that already exists on another work item, the branch is attached to the current work item without being removed from the other. This supports worktree reuse across tasks.
 
 #### Identity / Correlation
 
@@ -120,7 +147,8 @@ Below explicitly-prioritized items, unranked items sort by importance:
 
 A PR is "stacked" when its base branch ≠ the project's main branch.
 
-- The child PR's `gh_pr_base_branch` points to another WorkItem's branch
+- Uses the first open PR's `gh_pr_base_branch` to find the parent work item via branch lookup
+- Parent/child relationship stored via `ancestry` gem
 - Visualized as indented/nested rows under the parent in the table
 
 ---
@@ -139,8 +167,8 @@ Sorted by: priority position (ranked first), then importance score (unranked bel
 |---|---|
 | Drag handle | For reordering priority |
 | Title | Short name (editable inline) |
-| tmux | Active indicator (green dot / grey dot) |
-| PR | `—` if none, `#123` as link to GitHub if exists. Stacked PRs indented. |
+| tmux | Active indicator (green dot / grey dot). Per-branch dots shown next to branch names. |
+| PR | `—` if none, `#123` as link to GitHub per display rules. Multiple PRs shown for multi-branch items. |
 | Issue | `—` if none, `#45` as link |
 | Status | Derived: review state, draft, etc. |
 
@@ -164,14 +192,21 @@ Sidebar or top nav to switch between projects. Simple — not over-engineered fo
 
 ### Pull-based updates (polling fallback)
 
-Solid Queue periodic job (every 5 minutes):
+**SyncAllJob** — triggered on page load (debounced 30s):
 
-1. `git branch` / `git worktree list` per project → sync branches
-2. `gh issue list --assignee @me --state open` → sync issues
-3. `gh pr list --author @me --state open` → sync PRs
-4. `tmux -S <socket> list-sessions` → sync tmux state
-5. Run correlation logic to merge/update WorkItems
-6. Broadcast changes via ActionCable
+1. `git branch` / `git worktree list` per project → sync branches and worktrees into WorkItemBranches
+2. `gh pr list --author @me --state open` + merged PRs → sync PRs onto matching WorkItemBranches
+3. `tmux -S <socket> list-sessions` → match sessions to branches by worktree path
+4. Promote items with active tmux sessions, archive stale items, link stacks
+5. Schedule per-item WorkItemSyncJobs (interval scales with priority position)
+6. Broadcast changes via Turbo Streams
+
+**TmuxPollJob** — self-rescheduling every 5 seconds:
+
+1. Runs TmuxSyncJob to get current session state
+2. Compares against cached previous state
+3. Broadcasts Turbo refresh only if sessions changed
+4. Dedup guard: 1-minute cache key prevents multiple poll chains
 
 ### tmux Access
 
@@ -231,27 +266,30 @@ app/
   models/
     project.rb
     work_item.rb
+    work_item_branch.rb           # Branch/PR data, belongs_to work_item
   controllers/
     dashboard_controller.rb       # Main view
-    hooks_controller.rb           # POST endpoints for tmux/gh/git hooks
-    projects_controller.rb        # CRUD for projects
+    work_items_controller.rb      # Inline edit
+    work_items/orders_controller.rb # Drag-to-reorder
+    project_settings_controller.rb
   jobs/
-    sync_all_job.rb               # Periodic full sync (Solid Queue)
-    sync_branches_job.rb
-    sync_github_job.rb
-    sync_tmux_job.rb
+    sync_all_job.rb               # Full sync on page load (debounced)
+    branch_sync_job.rb            # git branch / worktree parsing
+    github_sync_job.rb            # GitHub API sync (PRs, issues, reviews)
+    tmux_sync_job.rb              # tmux socket querying
+    tmux_poll_job.rb              # Self-rescheduling 5s tmux poller
+    work_item_sync_job.rb         # Per-item sync (PR state, reviews)
   services/
-    branch_sync_service.rb        # git branch / worktree parsing
-    github_sync_service.rb        # gh CLI wrapper
-    tmux_sync_service.rb          # tmux socket querying
-    correlation_service.rb        # Match branches ↔ issues ↔ PRs
+    github_client.rb              # Cached gh CLI wrapper
   reflexes/
-    work_item_reflex.rb           # Drag-to-reorder, inline edit
-  channels/
-    dashboard_channel.rb          # ActionCable broadcasts
+    project_settings_reflex.rb    # StimulusReflex for settings
+  components/
+    settings/
+      drawer_component.rb
+      project_form_component.rb
   views/
     dashboard/
-      index.html.erb              # Main table
+      index.html.erb              # Main table with ranked/unranked sections
 ```
 
 ---
