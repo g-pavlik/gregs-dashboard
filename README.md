@@ -1,24 +1,23 @@
-# README
+# Dev Dashboard
 
-This README would normally document whatever steps are necessary to get the
-application up and running.
+A single-user Rails app that aggregates tmux sessions, git branches, GitHub issues, and GitHub PRs into a unified dashboard. Runs locally, no auth.
 
-Things you may want to cover:
+**Stack:** Rails 8.x, SQLite, Solid Queue, Solid Cache, Tailwind CSS, Turbo Streams, StimulusReflex
 
-* Ruby version
+## Setup
 
-* System dependencies
+Requires [Nix](https://nixos.org/) with flakes enabled.
 
-* Configuration
+```bash
+nix develop .
+bin/rails db:setup
+bin/dev
+```
 
-* Database creation
+## Tests
 
-* Database initialization
-
-* How to run the test suite
-
-* Services (job queues, cache servers, search engines, etc.)
-
-* Deployment instructions
-
-* ...
+```bash
+bin/rails test                                              # unit tests
+nix develop . --command bash -c 'bin/rails test:system'     # system tests
+nix develop . --command bash -c 'bundle exec cucumber'      # cucumber features
+```
