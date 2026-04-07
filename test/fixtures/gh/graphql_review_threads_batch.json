@@ -1,5 +1,10 @@
 {
     "data": {
+        "rateLimit": {
+            "limit": 5000,
+            "remaining": 4750,
+            "resetAt": "2026-04-07T12:00:00Z"
+        },
         "repository": {
             "pr7686": {
                 "number": 7686,

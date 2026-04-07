@@ -152,10 +152,10 @@ class GithubSyncJob < ApplicationJob
     checks = by_name.values
 
     failed = checks.select { |c| c["conclusion"]&.downcase == "failure" }.map { |c| c["name"] }
-    state = if failed.any?
-              "failure"
-            elsif checks.any? { |c| c["status"]&.downcase != "completed" }
+    state = if checks.any? { |c| c["status"]&.downcase != "completed" }
               "pending"
+            elsif failed.any?
+              "failure"
             else
               "success"
             end

@@ -54,9 +54,10 @@ class GithubClient
   def review_threads(pr_number)
     cached("review_threads:#{pr_number}", expires_in: ITEM_TTL) do
       owner, name = @repo.split("/", 2)
-      query = "{ repository(owner: \"#{owner}\", name: \"#{name}\") { pullRequest(number: #{pr_number}) { reviewThreads(first: 100) { nodes { isResolved } } } } }"
+      query = "{ rateLimit { limit remaining resetAt } repository(owner: \"#{owner}\", name: \"#{name}\") { pullRequest(number: #{pr_number}) { reviewThreads(first: 100) { nodes { isResolved } } } } }"
       json = run("gh api graphql -f query=#{Shellwords.escape(query)}")
       data = parse_object(json)
+      stash_rate_limit(data)
       threads = data&.dig("data", "repository", "pullRequest", "reviewThreads", "nodes") || []
       threads.count { |t| !t["isResolved"] }
     end
@@ -68,9 +69,10 @@ class GithubClient
     cached("review_threads_batch:#{pr_numbers.sort.join(',')}", expires_in: BULK_TTL) do
       owner, name = @repo.split("/", 2)
       aliases = pr_numbers.map { |n| "pr#{n}: pullRequest(number: #{n}) { number reviewThreads(first: 100) { nodes { isResolved } } }" }
-      query = "{ repository(owner: \"#{owner}\", name: \"#{name}\") { #{aliases.join(" ")} } }"
+      query = "{ rateLimit { limit remaining resetAt } repository(owner: \"#{owner}\", name: \"#{name}\") { #{aliases.join(" ")} } }"
       json = run("gh api graphql -f query=#{Shellwords.escape(query)}")
       data = parse_object(json)
+      stash_rate_limit(data)
       repo_data = data&.dig("data", "repository") || {}
 
       pr_numbers.each_with_object({}) do |n, result|
@@ -83,7 +85,23 @@ class GithubClient
     end
   end
 
+  def self.rate_limit
+    Rails.cache.read("gh:rate_limit")
+  end
+
   private
+
+  def stash_rate_limit(data)
+    rl = data&.dig("data", "rateLimit")
+    return unless rl
+
+    previous = Rails.cache.read("gh:rate_limit")
+    Rails.cache.write("gh:rate_limit", rl)
+
+    if previous.nil? || previous["remaining"] != rl["remaining"]
+      Turbo::StreamsChannel.broadcast_refresh_to("gh_rate_limit")
+    end
+  end
 
   def cached(suffix, expires_in:, &block)
     Rails.cache.fetch("gh:#{@repo}:#{suffix}", expires_in: expires_in, &block)

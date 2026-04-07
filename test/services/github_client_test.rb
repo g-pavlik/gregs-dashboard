@@ -119,6 +119,35 @@ class GithubClientTest < ActiveSupport::TestCase
     assert_nil @client.pr_view(123)
   end
 
+  test "review_threads stashes rate limit in cache" do
+    Rails.cache.clear
+    stub_run("gh api graphql", fixture("gh/graphql_review_threads_7686.json"))
+
+    @client.review_threads(7686)
+
+    rl = GithubClient.rate_limit
+    assert_not_nil rl
+    assert_equal 5000, rl["limit"]
+    assert_equal 4800, rl["remaining"]
+  end
+
+  test "review_threads_batch stashes rate limit in cache" do
+    Rails.cache.clear
+    stub_run("gh api graphql", fixture("gh/graphql_review_threads_batch.json"))
+
+    @client.review_threads_batch([7686, 7889])
+
+    rl = GithubClient.rate_limit
+    assert_not_nil rl
+    assert_equal 5000, rl["limit"]
+    assert_equal 4750, rl["remaining"]
+  end
+
+  test "rate_limit returns nil when no data cached" do
+    Rails.cache.clear
+    assert_nil GithubClient.rate_limit
+  end
+
   private
 
   def fixture(path)

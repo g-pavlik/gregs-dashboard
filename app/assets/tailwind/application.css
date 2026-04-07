@@ -18,6 +18,8 @@
   --color-state-merged: oklch(0.45 0.18 300);        /* purple — merged PR */
   --color-state-closed: oklch(0.48 0.18 25);         /* red — closed PR */
   --color-state-progress: oklch(0.45 0.15 245);      /* blue — in progress */
+  --color-state-alert: oklch(0.55 0.18 55);           /* amber — warning/threshold */
+  --color-surface-alert: oklch(0.30 0.04 55);         /* dark amber — alert badge bg */
   --color-state-neutral: oklch(0.50 0.01 260);       /* gray — branch-only */
 
   /* Indicator */
@@ -25,6 +27,16 @@
 
   /* Row tints */
   --color-state-blocked: oklch(0.95 0.05 85);        /* light yellow — blocked items */
+}
+
+@keyframes alert-blink {
+  0% { opacity: 1; }
+  10% { opacity: 1; }
+  100% { opacity: 0.3; }
+}
+
+.animate-alert {
+  animation: alert-blink 2s ease-out infinite;
 }
 
 tr[data-title*="!block" i] {
