@@ -30,6 +30,7 @@ class WorkItem < ApplicationRecord
     score += 2 if branches.any? { |b| b.worktree_path.present? }
     score += 3 if branches.any? { |b| b.gh_pr_number.present? }
     score += 4 if tmux_sessions[id]
+    score -= 20 if display_pr_state == "merged"
     score
   end
 end

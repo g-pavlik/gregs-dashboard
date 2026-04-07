@@ -94,6 +94,17 @@ class WorkItemTest < ActiveSupport::TestCase
     assert_equal 4, item.importance_score  # branch(1) + pr(3)
   end
 
+  test "importance_score penalizes merged-only items below zero" do
+    item = create_work_item_with_branch(project: @project, branch_name: "done", title: "Merged", gh_pr_number: 1, gh_pr_state: "merged")
+    assert_operator item.importance_score, :<, 0
+  end
+
+  test "importance_score: merged penalty does not apply when open PR exists" do
+    item = create_work_item_with_branch(project: @project, branch_name: "old", title: "Mixed", gh_pr_number: 1, gh_pr_state: "merged")
+    item.branches.create!(project: @project, branch_name: "new", gh_pr_number: 2, gh_pr_state: "open")
+    assert_operator item.importance_score, :>, 0
+  end
+
   test "importance_score: PR item ranks above bare worktree" do
     pr_item = create_work_item_with_branch(project: @project, branch_name: "pr-feat", title: "PR", gh_pr_number: 100)
     wt_item = create_work_item_with_branch(project: @project, branch_name: "wt-feat", title: "WT", worktree_path: "/work/wt")
