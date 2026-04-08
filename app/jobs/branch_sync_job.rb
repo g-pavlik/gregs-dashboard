@@ -5,41 +5,27 @@ class BranchSyncJob < ApplicationJob
 
     branches.each do |branch|
       worktree_path = worktrees[branch]
-      work_item = find_work_item_by_worktree(project, worktree_path)
 
-      if work_item
-        # Attach branch to this work item (worktree match)
-        wib = work_item.branches.find_or_initialize_by(branch_name: branch)
-        wib.project = project if wib.new_record?
-        wib.worktree_path = worktree_path
-        wib.save!
+      # Each branch gets its own work item (1:1 default)
+      wib = project.work_item_branches.find_by(branch_name: branch)
+      if wib
+        wib.update!(worktree_path: worktree_path)
       else
-        # No worktree match — find existing branch record or create new work item
-        wib = project.work_item_branches.find_by(branch_name: branch)
-        if wib
-          wib.update!(worktree_path: worktree_path)
-        else
-          item = project.work_items.create!(title: branch.sub(/\A\d+-/, "").titleize)
-          item.branches.create!(project: project, branch_name: branch, worktree_path: worktree_path)
-        end
+        item = project.work_items.create!(title: branch.sub(/\A\d+-/, "").titleize)
+        item.branches.create!(project: project, branch_name: branch, worktree_path: worktree_path)
       end
     end
 
-    # Update worktree_path for branches not in top branches
-    update_non_top_branches(project, branches, worktrees)
+    sync_worktree_paths(project, branches, worktrees)
   end
 
   private
 
-  def find_work_item_by_worktree(project, worktree_path)
-    return nil if worktree_path.blank?
-    existing = project.work_item_branches.find_by(worktree_path: worktree_path)
-    existing&.work_item
-  end
-
-  def update_non_top_branches(project, top_branches, worktrees)
+  # Update worktree_path for all known branches based on current worktree state
+  def sync_worktree_paths(project, top_branches, worktrees)
     project.work_item_branches.where.not(branch_name: top_branches).find_each do |wib|
-      wib.update!(worktree_path: worktrees[wib.branch_name])
+      new_path = worktrees[wib.branch_name]
+      wib.update!(worktree_path: new_path) if wib.worktree_path != new_path
     end
   end
 

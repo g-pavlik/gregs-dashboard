@@ -45,8 +45,8 @@ class BranchSyncJobTest < ActiveSupport::TestCase
     assert_nil bug_branch.worktree_path
   end
 
-  test "clears worktree_path for branches no longer checked out" do
-    item = create_work_item_with_branch(
+  test "clears worktree_path when branch no longer checked out" do
+    create_work_item_with_branch(
       project: @project, branch_name: "old-branch",
       title: "Old", worktree_path: "/work/old-worktree"
     )
@@ -66,8 +66,8 @@ class BranchSyncJobTest < ActiveSupport::TestCase
     assert_nil find_branch(@project, "old-branch").worktree_path
   end
 
-  test "sets worktree_path for branches not in top branches" do
-    item = create_work_item_with_branch(
+  test "updates worktree_path for existing branch" do
+    create_work_item_with_branch(
       project: @project, branch_name: "7548-neutral-token-defs",
       title: "Neutral Token Defs", gh_pr_number: 7774, gh_pr_state: "open",
       worktree_path: nil
@@ -98,7 +98,7 @@ class BranchSyncJobTest < ActiveSupport::TestCase
     assert_equal "/fh/7548-neutral-token-defs", find_branch(@project, "7548-neutral-token-defs").worktree_path
   end
 
-  test "clears worktree_path for branches not in top branches when worktree removed" do
+  test "clears worktree_path when worktree removed" do
     create_work_item_with_branch(
       project: @project, branch_name: "old-feature",
       title: "Old Feature", worktree_path: "/work/old-feature"
@@ -140,39 +140,7 @@ class BranchSyncJobTest < ActiveSupport::TestCase
     assert_not_nil find_branch(@project, "feature")
   end
 
-  test "attaches new branch to existing work item when worktree matches" do
-    item = create_work_item_with_branch(
-      project: @project, branch_name: "old-branch",
-      title: "Reused Worktree", worktree_path: "/work/my-worktree"
-    )
-
-    @job.define_singleton_method(:`) do |cmd|
-      if cmd.include?("for-each-ref")
-        "new-branch\n"
-      elsif cmd.include?("worktree list")
-        <<~PORCELAIN
-          worktree /work/test-repo
-          branch refs/heads/main
-
-          worktree /work/my-worktree
-          branch refs/heads/new-branch
-
-        PORCELAIN
-      else
-        ""
-      end
-    end
-
-    @job.perform(@project)
-
-    new_branch = find_branch(@project, "new-branch")
-    assert_not_nil new_branch
-    assert_equal item, new_branch.work_item
-    assert_equal "/work/my-worktree", new_branch.worktree_path
-    assert_equal 2, item.branches.count
-  end
-
-  test "switching worktree to existing branch shares it across work items" do
+  test "switching worktree moves worktree_path to new branch and clears old" do
     item_a = create_work_item_with_branch(
       project: @project, branch_name: "branch-a",
       title: "Work Item A", worktree_path: "/work/my-worktree"
@@ -201,31 +169,58 @@ class BranchSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    # branch-b should now also be on item_a (via worktree match)
-    assert item_a.branches.exists?(branch_name: "branch-b")
-    # branch-b still exists on item_b too (shared)
-    assert item_b.branches.exists?(branch_name: "branch-b")
-    # the new record on item_a has the worktree path
-    new_wib = item_a.branches.find_by(branch_name: "branch-b")
-    assert_equal "/work/my-worktree", new_wib.worktree_path
+    # branch-b gets the worktree, stays on its own work item
+    item_b.reload
+    assert_equal "/work/my-worktree", find_branch(@project, "branch-b").worktree_path
+    assert_equal item_b, find_branch(@project, "branch-b").work_item
+
+    # branch-a loses its worktree
+    assert_nil find_branch(@project, "branch-a").reload.worktree_path
   end
 
-  test "new worktree for existing branch creates new work item" do
-    item_a = create_work_item_with_branch(
-      project: @project, branch_name: "shared-branch",
-      title: "Original Work Item", worktree_path: nil
-    )
-
+  test "idempotent: re-running does not duplicate work items" do
     @job.define_singleton_method(:`) do |cmd|
       if cmd.include?("for-each-ref")
-        "shared-branch\n"
+        "feature-a\nfeature-b\n"
       elsif cmd.include?("worktree list")
         <<~PORCELAIN
           worktree /work/test-repo
           branch refs/heads/main
 
-          worktree /work/new-worktree
-          branch refs/heads/shared-branch
+          worktree /work/wt-a
+          branch refs/heads/feature-a
+
+        PORCELAIN
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+    assert_equal 2, @project.work_items.count
+
+    @job.perform(@project)
+    assert_equal 2, @project.work_items.count
+
+    assert_equal "/work/wt-a", find_branch(@project, "feature-a").worktree_path
+  end
+
+  test "does not move existing branch to different work item" do
+    item = create_work_item_with_branch(
+      project: @project, branch_name: "my-feature",
+      title: "My Feature", worktree_path: nil
+    )
+
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("for-each-ref")
+        "my-feature\n"
+      elsif cmd.include?("worktree list")
+        <<~PORCELAIN
+          worktree /work/test-repo
+          branch refs/heads/main
+
+          worktree /work/some-worktree
+          branch refs/heads/my-feature
 
         PORCELAIN
       else
@@ -235,9 +230,37 @@ class BranchSyncJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    # No existing worktree match, no worktree on any branch — but branch exists
-    # Should update the existing branch record's worktree_path (found by branch name)
-    wib = item_a.branches.find_by(branch_name: "shared-branch")
-    assert_equal "/work/new-worktree", wib.worktree_path
+    # Branch stays on original work item, just gets worktree_path updated
+    branch = find_branch(@project, "my-feature")
+    assert_equal item, branch.work_item
+    assert_equal "/work/some-worktree", branch.worktree_path
+    assert_equal 1, @project.work_items.count
+  end
+
+  test "each branch gets its own work item" do
+    @job.define_singleton_method(:`) do |cmd|
+      if cmd.include?("for-each-ref")
+        "branch-a\nbranch-b\n"
+      elsif cmd.include?("worktree list")
+        <<~PORCELAIN
+          worktree /work/test-repo
+          branch refs/heads/main
+
+          worktree /work/wt
+          branch refs/heads/branch-a
+
+        PORCELAIN
+      else
+        ""
+      end
+    end
+
+    @job.perform(@project)
+
+    a = find_branch(@project, "branch-a")
+    b = find_branch(@project, "branch-b")
+    assert_not_equal a.work_item, b.work_item
+    assert_equal "/work/wt", a.worktree_path
+    assert_nil b.worktree_path
   end
 end
