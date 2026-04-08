@@ -18,8 +18,8 @@
   --color-state-merged: oklch(0.45 0.18 300);        /* purple — merged PR */
   --color-state-closed: oklch(0.48 0.18 25);         /* red — closed PR */
   --color-state-progress: oklch(0.45 0.15 245);      /* blue — in progress */
-  --color-state-alert: oklch(0.55 0.18 55);           /* amber — warning/threshold */
-  --color-surface-alert: oklch(0.30 0.04 55);         /* dark amber — alert badge bg */
+  --color-state-alert: oklch(0.55 0.18 55);          /* amber — warning/threshold */
+  --color-surface-alert: oklch(0.30 0.04 55);        /* dark amber — alert badge bg */
   --color-state-neutral: oklch(0.50 0.01 260);       /* gray — branch-only */
 
   /* Indicator */
@@ -27,6 +27,37 @@
 
   /* Row tints */
   --color-state-blocked: oklch(0.95 0.05 85);        /* light yellow — blocked items */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Surface & border */
+    --color-surface-primary: oklch(0.16 0.01 260);
+    --color-surface-header: oklch(0.20 0.01 260);
+    --color-border-subtle: oklch(0.30 0.01 260);
+    --color-border-muted: oklch(0.25 0.005 260);
+
+    /* Text hierarchy */
+    --color-text-primary: oklch(0.90 0.01 260);
+    --color-text-secondary: oklch(0.65 0.01 260);
+    --color-text-muted: oklch(0.50 0.01 260);
+    --color-text-heading: oklch(0.70 0.01 260);
+
+    /* Semantic state colors — boosted lightness for dark bg */
+    --color-state-open: oklch(0.65 0.18 155);
+    --color-state-merged: oklch(0.65 0.18 300);
+    --color-state-closed: oklch(0.65 0.18 25);
+    --color-state-progress: oklch(0.65 0.15 245);
+    --color-state-alert: oklch(0.70 0.18 55);
+    --color-surface-alert: oklch(0.25 0.06 55);
+    --color-state-neutral: oklch(0.55 0.01 260);
+
+    /* Indicator */
+    --color-indicator-active: oklch(0.60 0.22 155);
+
+    /* Row tints */
+    --color-state-blocked: oklch(0.22 0.04 85);
+  }
 }
 
 @keyframes alert-blink {
