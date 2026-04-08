@@ -2,26 +2,29 @@ import { Controller } from "@hotwired/stimulus"
 import Sortable from "sortablejs"
 
 export default class extends Controller {
-  static targets = ["prioritized"]
+  static targets = []
 
   connect() {
     this.dragging = false
     this.dragCancelled = false
 
-    const options = {
-      group: "work-items",
-      animation: 150,
-      handle: "[data-drag-handle]",
-      onStart: () => { this.dragging = true },
-      onEnd: (evt) => {
-        const wasCancelled = this.dragCancelled
-        this.dragging = false
-        this.dragCancelled = false
-        if (!wasCancelled) this.#onEnd(evt)
-      }
+    // SortableJS operates on the table element, sorting its <tbody> children
+    const table = this.element.querySelector("[data-testid='work-items-table']")
+    if (table) {
+      this.prioritizedSortable = Sortable.create(table, {
+        group: "work-items",
+        animation: 150,
+        handle: "[data-drag-handle]",
+        draggable: "[data-sortable-target='prioritized']",
+        onStart: () => { this.dragging = true },
+        onEnd: (evt) => {
+          const wasCancelled = this.dragCancelled
+          this.dragging = false
+          this.dragCancelled = false
+          if (!wasCancelled) this.#onEnd(evt)
+        }
+      })
     }
-
-    this.prioritizedSortable = Sortable.create(this.prioritizedTarget, options)
 
     // Cancel drag and allow morph when a refresh arrives mid-drag
     this.refreshGuard = () => {
@@ -50,16 +53,17 @@ export default class extends Controller {
   }
 
   promote(event) {
-    const row = event.target.closest("tr")
-    const children = this.#childrenOf(row)
-    const rows = [row, ...children]
+    const tbody = event.target.closest("tbody")
+    const rows = Array.from(tbody.rows)
 
+    const table = this.element.querySelector("[data-testid='work-items-table']")
     this.#animate(rows, () => {
-      this.prioritizedTarget.appendChild(row)
-      children.forEach((r) => this.prioritizedTarget.appendChild(r))
+      tbody.setAttribute("data-sortable-target", "prioritized")
+      tbody.setAttribute("data-testid", "prioritized-list")
+      table.appendChild(tbody)
       this.#persistOrder()
     }, () => {
-      this.#updateButtons(row, "prioritized")
+      this.#updateButtons(rows[0], "prioritized")
     })
   }
 
@@ -73,10 +77,9 @@ export default class extends Controller {
   }
 
   archive(event) {
-    const row = event.target.closest("tr")
-    const children = this.#childrenOf(row)
-    const rows = [row, ...children]
-    const id = row.dataset.id
+    const tbody = event.target.closest("tbody")
+    const rows = Array.from(tbody.rows)
+    const id = rows[0].dataset.id
     const token = document.querySelector("meta[name='csrf-token']")?.content
 
     fetch(`/work_items/${id}`, {
@@ -93,56 +96,35 @@ export default class extends Controller {
         r.style.transform = "translateX(20px)"
       })
       setTimeout(() => {
-        rows.forEach(r => r.remove())
+        tbody.remove()
         this.#persistOrder()
       }, 300)
     })
   }
 
   moveUp(event) {
-    const row = event.target.closest("tr")
-    const children = this.#childrenOf(row)
-    // Find previous root row (skip child rows)
-    let prev = row.previousElementSibling
-    while (prev && prev.dataset.parentId) {
-      prev = prev.previousElementSibling
-    }
-    if (prev) {
-      const prevChildren = this.#childrenOf(prev)
-      const rows = [row, ...children, prev, ...prevChildren]
+    const tbody = event.target.closest("tbody")
+    const prevTbody = tbody.previousElementSibling
+    // Skip thead
+    if (!prevTbody || prevTbody.tagName !== "TBODY") return
 
-      this.#animate(rows, () => {
-        row.parentNode.insertBefore(row, prev)
-        this.#insertChildrenAfter(row, children)
-        this.#persistOrder()
-      })
-    }
+    const allRows = [...Array.from(tbody.rows), ...Array.from(prevTbody.rows)]
+    this.#animate(allRows, () => {
+      tbody.parentNode.insertBefore(tbody, prevTbody)
+      this.#persistOrder()
+    })
   }
 
   moveDown(event) {
-    const row = event.target.closest("tr")
-    const children = this.#childrenOf(row)
-    // Find next root row (skip child rows of current row)
-    const lastChild = children.length ? children[children.length - 1] : row
-    let next = lastChild.nextElementSibling
-    if (next) {
-      // Skip over the next root's children to find insertion point
-      let insertAfter = next
-      let sibling = next.nextElementSibling
-      while (sibling && sibling.dataset.parentId) {
-        insertAfter = sibling
-        sibling = sibling.nextElementSibling
-      }
+    const tbody = event.target.closest("tbody")
+    const nextTbody = tbody.nextElementSibling
+    if (!nextTbody || nextTbody.tagName !== "TBODY") return
 
-      const nextChildren = this.#childrenOf(next)
-      const rows = [row, ...children, next, ...nextChildren]
-
-      this.#animate(rows, () => {
-        insertAfter.after(row)
-        this.#insertChildrenAfter(row, children)
-        this.#persistOrder()
-      })
-    }
+    const allRows = [...Array.from(tbody.rows), ...Array.from(nextTbody.rows)]
+    this.#animate(allRows, () => {
+      nextTbody.after(tbody)
+      this.#persistOrder()
+    })
   }
 
   // FLIP animation: snapshot positions, mutate DOM, animate from old to new
@@ -205,44 +187,27 @@ export default class extends Controller {
     })
   }
 
-  // Get child rows (rows with data-parent-id) immediately following a root row
-  #childrenOf(rootRow) {
-    const children = []
-    let sibling = rootRow.nextElementSibling
-    while (sibling && sibling.dataset.parentId) {
-      children.push(sibling)
-      sibling = sibling.nextElementSibling
-    }
-    return children
-  }
-
-  #insertChildrenAfter(row, children) {
-    let prev = row
-    children.forEach((r) => {
-      prev.after(r)
-      prev = r
-    })
-  }
-
   #moveToBottomOfPrioritized(row) {
-    const children = this.#childrenOf(row)
-    this.#animate([row, ...children], () => {
-      this.prioritizedTarget.appendChild(row)
-      children.forEach((r) => this.prioritizedTarget.appendChild(r))
+    const tbody = row.closest("tbody")
+    const table = this.element.querySelector("[data-testid='work-items-table']")
+    const rows = Array.from(tbody.rows)
+    this.#animate(rows, () => {
+      table.appendChild(tbody)
       this.#persistOrder()
     })
   }
 
   #moveToUnprioritized(row) {
-    const children = this.#childrenOf(row)
-    const unprioritizedList = this.element.querySelector("[data-testid='unprioritized-list']")
-    this.#animate([row, ...children], () => {
-      const first = unprioritizedList.firstChild
-      unprioritizedList.insertBefore(row, first)
-      this.#insertChildrenAfter(row, children)
+    const tbody = row.closest("tbody")
+    const unprioritizedTable = this.element.querySelector("[data-testid='unprioritized-table']")
+    const rows = Array.from(tbody.rows)
+    this.#animate(rows, () => {
+      tbody.removeAttribute("data-sortable-target")
+      tbody.setAttribute("data-testid", "unprioritized-list")
+      unprioritizedTable.appendChild(tbody)
       this.#persistOrder()
     }, () => {
-      this.#updateButtons(row, "unprioritized")
+      this.#updateButtons(rows[0], "unprioritized")
     })
   }
 
@@ -251,9 +216,12 @@ export default class extends Controller {
   }
 
   #persistOrder() {
-    const ids = Array.from(this.prioritizedTarget.children)
-      .filter((row) => row.dataset.id)
-      .map((row) => row.dataset.id)
+    const table = this.element.querySelector("[data-testid='work-items-table']")
+    const tbodies = table ? Array.from(table.querySelectorAll("[data-sortable-target='prioritized']")) : []
+    const ids = tbodies
+      .map(tbody => tbody.querySelector("tr[data-id]"))
+      .filter(Boolean)
+      .map(row => row.dataset.id)
 
     const token = document.querySelector("meta[name='csrf-token']")?.content
 

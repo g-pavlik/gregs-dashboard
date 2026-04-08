@@ -2,8 +2,9 @@
 <% branch_tmux = local_assigns[:branch_tmux_sessions] || {} %>
 <% cache [item, tmux_sessions[item.id], branch_tmux.values_at(*item.branch_ids), local_assigns[:github_repo], section, depth] do %>
 <% is_child = depth > 0 %>
-<tr class="border-b border-border-muted" data-testid="work-item-row" data-title="<%= item.title %>" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %> <%= 'data-tmux' if tmux_sessions[item.id] %>>
-  <td class="w-8 py-2 pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child %>>
+<% row_py = is_child ? "py-1" : "py-2" %>
+<tr class="border-b border-border-muted <%= 'text-xs' if is_child %>" data-testid="work-item-row" data-title="<%= item.title %>" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %> <%= 'data-tmux' if tmux_sessions[item.id] %>>
+  <td class="w-8 <%= row_py %> pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child %>>
     <% unless is_child %>
       <div class="flex items-center gap-1">
         <% if local_assigns[:section] == :prioritized %>
@@ -17,8 +18,8 @@
       </div>
     <% end %>
   </td>
-  <td class="py-2 pr-4">
-    <div class="font-medium text-text-primary cursor-pointer"
+  <td class="<%= row_py %> pr-4">
+    <div class="<%= is_child ? '' : 'font-medium' %> text-text-primary cursor-pointer"
          data-controller="inline-edit"
          data-inline-edit-url-value="<%= work_item_path(item) %>"
          data-action="click->inline-edit#edit"
@@ -34,9 +35,9 @@
       <% end %>
     <% end %>
   </td>
-  <%= render "cell_tmux", item: item, tmux_sessions: tmux_sessions %>
-  <%= render "cell_pr", item: item, github_repo: local_assigns[:github_repo] %>
-  <%= render "cell_issue", item: item, github_repo: local_assigns[:github_repo] %>
-  <%= render "cell_status", item: item %>
+  <%= render "cell_tmux", item: item, tmux_sessions: tmux_sessions, row_py: row_py %>
+  <%= render "cell_pr", item: item, github_repo: local_assigns[:github_repo], row_py: row_py %>
+  <%= render "cell_issue", item: item, github_repo: local_assigns[:github_repo], row_py: row_py %>
+  <%= render "cell_status", item: item, row_py: row_py %>
 </tr>
 <% end %>
