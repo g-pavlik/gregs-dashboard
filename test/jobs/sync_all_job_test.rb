@@ -106,8 +106,8 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    assert_equal 3, ranked_item.reload.priority_position
-    assert_equal 4, unranked_item.reload.priority_position
+    assert_equal 1, ranked_item.reload.priority_position
+    assert_equal 2, unranked_item.reload.priority_position
   end
 
   test "does not re-promote already ranked item with tmux session" do
@@ -121,7 +121,7 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    assert_equal 2, ranked_item.reload.priority_position
+    assert_equal 1, ranked_item.reload.priority_position
   end
 
   test "promotes multiple tmux items with sequential positions" do
@@ -219,6 +219,60 @@ class SyncAllJobTest < ActiveSupport::TestCase
     @job.perform(@project)
 
     assert_equal 1, github_call_count
+  end
+
+  test "rank_stacks assigns sequential positions to stack children" do
+    main_branch = @project.main_branch
+    parent_item = create_work_item_with_branch(
+      project: @project, branch_name: "stack-root",
+      title: "Stack Root", gh_pr_base_branch: main_branch, gh_pr_state: "open",
+      priority_position: 2
+    )
+    other_item = create_work_item_with_branch(
+      project: @project, branch_name: "other-ranked",
+      title: "Other", gh_pr_base_branch: main_branch, gh_pr_state: "open",
+      priority_position: 1
+    )
+    child_item = create_work_item_with_branch(
+      project: @project, branch_name: "stack-child",
+      title: "Stack Child", gh_pr_base_branch: "stack-root", gh_pr_state: "open"
+    )
+    grandchild_item = create_work_item_with_branch(
+      project: @project, branch_name: "stack-grandchild",
+      title: "Stack Grandchild", gh_pr_base_branch: "stack-child", gh_pr_state: "open"
+    )
+
+    @job.perform(@project)
+
+    # other=1, parent=2, child=3, grandchild=4
+    assert_equal 1, other_item.reload.priority_position
+    assert_equal 2, parent_item.reload.priority_position
+    assert_equal 3, child_item.reload.priority_position
+    assert_equal 4, grandchild_item.reload.priority_position
+  end
+
+  test "rank_stacks pushes non-stack items after stack" do
+    main_branch = @project.main_branch
+    stack_root = create_work_item_with_branch(
+      project: @project, branch_name: "stack-a",
+      title: "Stack A", gh_pr_base_branch: main_branch, gh_pr_state: "open",
+      priority_position: 1
+    )
+    after_stack = create_work_item_with_branch(
+      project: @project, branch_name: "solo",
+      title: "Solo", gh_pr_base_branch: main_branch, gh_pr_state: "open",
+      priority_position: 2
+    )
+    stack_child = create_work_item_with_branch(
+      project: @project, branch_name: "stack-b",
+      title: "Stack B", gh_pr_base_branch: "stack-a", gh_pr_state: "open"
+    )
+
+    @job.perform(@project)
+
+    assert_equal 1, stack_root.reload.priority_position
+    assert_equal 2, stack_child.reload.priority_position
+    assert_equal 3, after_stack.reload.priority_position
   end
 
   test "link_stacks ignores items with no matching parent branch" do

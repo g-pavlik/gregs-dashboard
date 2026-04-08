@@ -10,6 +10,7 @@ class SyncAllJob < ApplicationJob
     promote_tmux_items(project)
     archive_stale_items(project)
     link_stacks(project)
+    rank_stacks(project)
     schedule_item_syncs(project)
 
     broadcast_refresh(project)
@@ -67,6 +68,30 @@ class SyncAllJob < ApplicationJob
     return if Rails.cache.read(cache_key)
     Rails.cache.write(cache_key, true, expires_in: 1.minute)
     TmuxPollJob.set(wait: TmuxPollJob::POLL_INTERVAL).perform_later(project)
+  end
+
+  def rank_stacks(project)
+    # Build the full ordered list: for each ranked root, insert its descendants
+    # immediately after it, then re-number everything sequentially.
+    ranked_roots = project.work_items.active.ranked.roots.order(:priority_position).to_a
+    ordered = []
+    ranked_roots.each do |root|
+      ordered.concat(subtree_in_order(root))
+    end
+
+    # Also rank any unranked children whose parent is ranked
+    ordered.each_with_index do |item, idx|
+      next if item.priority_position == idx + 1
+      item.update_column(:priority_position, idx + 1)
+    end
+  end
+
+  def subtree_in_order(item)
+    result = [item]
+    item.children.includes(:branches).each do |child|
+      result.concat(subtree_in_order(child))
+    end
+    result
   end
 
   def link_stacks(project)
