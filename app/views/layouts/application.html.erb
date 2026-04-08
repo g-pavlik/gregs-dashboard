@@ -28,6 +28,15 @@
     <header class="fixed top-0 left-0 right-0 h-14 bg-surface-header text-white flex items-center justify-between px-5 z-40">
       <span class="text-lg font-semibold">Dev Dashboard</span>
       <div class="flex items-center gap-4">
+        <% if @project&.github_repo.present? %>
+          <a href="https://github.com/<%= @project.github_repo %>/pulls?q=is%3Apr+is%3Amerged+involves%3A%40me+sort%3Aupdated-desc" target="_blank" rel="noopener" class="flex items-center text-white/70 hover:text-white/90 transition" title="My merged PRs">
+            <%= render "shared/icon_pr_merged" %>
+          </a>
+          <a href="#" target="_blank" rel="noopener" class="flex items-center gap-1 text-sm text-white/70 hover:text-white/90 transition" title="Merged in last 7 days" data-controller="merged-link" data-merged-link-repo-value="<%= @project.github_repo %>">
+            <%= render "shared/icon_calendar" %>
+            <span>7d</span>
+          </a>
+        <% end %>
         <% rate_limit = GithubClient.rate_limit %>
         <% if rate_limit %>
           <% used = rate_limit["limit"] - rate_limit["remaining"] %>
