@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_06_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_09_114021) do
   create_table "projects", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -31,6 +31,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_06_120000) do
     t.string "gh_pr_state"
     t.datetime "last_synced_at"
     t.integer "project_id", null: false
+    t.string "tmux_session"
     t.datetime "updated_at", null: false
     t.integer "work_item_id", null: false
     t.string "worktree_path"

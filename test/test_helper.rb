@@ -16,7 +16,7 @@ module WorkItemTestHelper
   BRANCH_ATTRS = %i[
     branch_name worktree_path gh_pr_number gh_pr_state gh_pr_review_decision
     gh_pr_base_branch gh_pr_checks_state gh_pr_checks_failed
-    gh_pr_review_thread_count last_synced_at
+    gh_pr_review_thread_count last_synced_at tmux_session
   ].freeze
 
   def create_work_item_with_branch(project:, branch_name: nil, **attrs)

@@ -51,55 +51,55 @@ Then("the unprioritized list should have {int} work item(s)") do |count|
 end
 
 Then("the prioritized list should have {int} move up button(s)") do |count|
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     assert_selector "button[data-action='click->sortable#moveUp']", count: count
   end
 end
 
 Then("the prioritized list should have {int} move down button(s)") do |count|
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     assert_selector "button[data-action='click->sortable#moveDown']", count: count
   end
 end
 
 Then("the prioritized list should have {int} demote button(s)") do |count|
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     assert_selector "button[data-action='click->sortable#demote']", count: count
   end
 end
 
 Then("the unprioritized list should have {int} promote button(s)") do |count|
-  within "[data-testid='unprioritized-list']" do
+  within "[data-testid='unprioritized-table']" do
     assert_selector "button[data-action='click->sortable#promote']", count: count
   end
 end
 
 Then("the unprioritized list should have no move up buttons") do
-  within "[data-testid='unprioritized-list']" do
+  within "[data-testid='unprioritized-table']" do
     assert_no_selector "button[data-action='click->sortable#moveUp']"
   end
 end
 
 Then("the unprioritized list should have no move down buttons") do
-  within "[data-testid='unprioritized-list']" do
+  within "[data-testid='unprioritized-table']" do
     assert_no_selector "button[data-action='click->sortable#moveDown']"
   end
 end
 
 When("I click move down on the first prioritized item") do
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     all("[data-testid='work-item-row']")[0].find("button[data-action='click->sortable#moveDown']").click
   end
 end
 
 When("I click move up on the second prioritized item") do
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     all("[data-testid='work-item-row']")[1].find("button[data-action='click->sortable#moveUp']").click
   end
 end
 
 Then("{string} should appear before {string} in the prioritized list") do |first_title, second_title|
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     rows = all("[data-testid='work-item-row']")
     first_text = rows[0].text
     second_text = rows[1].text
@@ -109,13 +109,13 @@ Then("{string} should appear before {string} in the prioritized list") do |first
 end
 
 When("I click promote on the first unprioritized item") do
-  within "[data-testid='unprioritized-list']" do
+  within "[data-testid='unprioritized-table']" do
     find("button[data-action='click->sortable#promote']").click
   end
 end
 
 When("I click demote on the first prioritized item") do
-  within "[data-testid='prioritized-list']" do
+  within "[data-testid='work-items-table']" do
     all("button[data-action='click->sortable#demote']").first.click
   end
 end
@@ -244,18 +244,17 @@ end
 
 Given("tmux sessions are active for {string}") do |title|
   item = @project.work_items.find_by!(title: title)
-  @tmux_items ||= {}
-  @tmux_items[item.id] = "session-#{item.id}"
-
-  fake_sessions = @tmux_items
+  item.branches.each do |branch|
+    branch.update!(worktree_path: "/work/#{branch.branch_name}") if branch.worktree_path.blank?
+    branch.update!(tmux_session: "session-#{item.id}")
+  end
   TmuxSyncJob.define_method(:perform) { |_project| }
-  TmuxSyncJob.define_method(:tmux_sessions) { fake_sessions }
 end
 
 # --- Importance score sorting steps ---
 
 Then("{string} should appear before {string} in the unprioritized list") do |first_title, second_title|
-  within "[data-testid='unprioritized-list']" do
+  within "[data-testid='unprioritized-table']" do
     rows = all("[data-testid='work-item-row']")
     texts = rows.map(&:text)
     first_idx = texts.index { |t| t.include?(first_title) }

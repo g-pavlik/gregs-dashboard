@@ -9,12 +9,10 @@ end
 
 Before("@tmux_sessions") do
   @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
-  @original_tmux_sessions = TmuxSyncJob.instance_method(:tmux_sessions)
 end
 
 After("@tmux_sessions") do
   TmuxSyncJob.define_method(:perform, @original_tmux_perform) if @original_tmux_perform
-  TmuxSyncJob.define_method(:tmux_sessions, @original_tmux_sessions) if @original_tmux_sessions
 end
 
 Before("@stub_github_repo") do

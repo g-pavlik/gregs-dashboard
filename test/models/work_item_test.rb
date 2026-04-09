@@ -81,7 +81,8 @@ class WorkItemTest < ActiveSupport::TestCase
     item.branches.first.update!(worktree_path: "/work/feat")
     assert_equal 3, item.reload.importance_score
 
-    assert_equal 7, item.importance_score({ item.id => "feat" })
+    item.branches.first.update!(tmux_session: "my-session")
+    assert_equal 7, item.reload.importance_score
   end
 
   test "importance_score includes gh_issue_number (+1)" do

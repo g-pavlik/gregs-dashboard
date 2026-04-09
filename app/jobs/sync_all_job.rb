@@ -3,9 +3,7 @@ class SyncAllJob < ApplicationJob
     BranchSyncJob.perform_now(project)
     GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
 
-    tmux_job = TmuxSyncJob.new
-    tmux_job.perform(project)
-    @tmux_sessions = tmux_job.tmux_sessions || {}
+    TmuxSyncJob.perform_now(project)
 
     promote_tmux_items(project)
     archive_stale_items(project)
@@ -31,11 +29,13 @@ class SyncAllJob < ApplicationJob
   end
 
   def promote_tmux_items(project)
-    return if @tmux_sessions.blank?
+    tmux_item_ids = project.work_item_branches.where.not(tmux_session: nil).select(:work_item_id)
+    items_to_promote = project.work_items.active.unranked.where(id: tmux_item_ids)
+    return if items_to_promote.empty?
 
     max_position = project.work_items.active.ranked.maximum(:priority_position) || 0
 
-    project.work_items.active.unranked.where(id: @tmux_sessions.keys).find_each do |item|
+    items_to_promote.find_each do |item|
       max_position += 1
       item.update!(priority_position: max_position)
     end
@@ -58,7 +58,8 @@ class SyncAllJob < ApplicationJob
       WorkItemSyncJob.set(wait: item.sync_interval).perform_later(item.id)
     end
 
-    project.work_items.active.unranked.where(id: @tmux_sessions.keys).each do |item|
+    tmux_item_ids = project.work_item_branches.where.not(tmux_session: nil).select(:work_item_id)
+    project.work_items.active.unranked.where(id: tmux_item_ids).each do |item|
       WorkItemSyncJob.set(wait: 5.minutes).perform_later(item.id)
     end
   end

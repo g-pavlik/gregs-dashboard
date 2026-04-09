@@ -1,9 +1,9 @@
 <% depth = local_assigns.fetch(:depth, 0) %>
-<% branch_tmux = local_assigns[:branch_tmux_sessions] || {} %>
-<% cache [item, tmux_sessions[item.id], branch_tmux.values_at(*item.branch_ids), local_assigns[:github_repo], section, depth] do %>
+<% cache [item, item.branches.map(&:tmux_session), local_assigns[:github_repo], section, depth] do %>
 <% is_child = depth > 0 %>
 <% row_py = is_child ? "py-1" : "py-2" %>
-<tr class="border-b border-border-muted <%= 'text-xs' if is_child %>" data-testid="work-item-row" data-title="<%= item.title %>" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %> <%= 'data-tmux' if tmux_sessions[item.id] %>>
+<% has_tmux = item.branches.any? { |b| b.tmux_session.present? } %>
+<tr class="border-b border-border-muted <%= 'text-xs' if is_child %>" data-testid="work-item-row" data-title="<%= item.title %>" <% unless is_child %>data-id="<%= item.id %>"<% end %> <% if is_child %>data-parent-id="<%= item.parent_id %>"<% end %> <%= 'data-tmux' if has_tmux %>>
   <td class="w-8 <%= row_py %> pr-2 text-text-secondary" <%= "data-drag-handle" unless is_child %>>
     <% unless is_child %>
       <div class="flex items-center gap-1">
@@ -28,14 +28,14 @@
     </div>
     <% item.branches.each do |branch| %>
       <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
-        <% if branch_tmux[branch.id] %><span class="inline-block h-1.5 w-1.5 rounded-full bg-indicator-active mr-1 align-middle" title="<%= branch_tmux[branch.id] %>"></span><% end %><%= branch.branch_name %>
+        <% if branch.tmux_session.present? %><span class="inline-block h-1.5 w-1.5 rounded-full bg-indicator-active mr-1 align-middle" title="<%= branch.tmux_session %>"></span><% end %><%= branch.branch_name %>
       </div>
       <% if branch.worktree_path.present? %>
         <div class="text-xs text-text-muted" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>"><%= branch.relative_worktree_path(item.project.path) %></div>
       <% end %>
     <% end %>
   </td>
-  <%= render "cell_tmux", item: item, tmux_sessions: tmux_sessions, row_py: row_py %>
+  <%= render "cell_tmux", item: item, row_py: row_py %>
   <%= render "cell_pr", item: item, github_repo: local_assigns[:github_repo], row_py: row_py %>
   <%= render "cell_issue", item: item, github_repo: local_assigns[:github_repo], row_py: row_py %>
   <%= render "cell_status", item: item, row_py: row_py %>

@@ -1,13 +1,16 @@
 class TmuxSyncJob < ApplicationJob
-  attr_reader :tmux_sessions, :branch_tmux_sessions
-
-   def perform(project)
-    @tmux_sessions = {}
-    @branch_tmux_sessions = {}
+  def perform(project)
     return if project.tmux_socket_path.blank?
 
     sessions = parse_sessions(project)
-    match_sessions_to_work_items(project, sessions)
+
+    project.work_item_branches.with_worktree.find_each do |wib|
+      new_value = sessions[wib.worktree_path]
+      wib.update_column(:tmux_session, new_value) if wib.tmux_session != new_value
+    end
+
+    # Clear sessions from branches that lost their worktree
+    project.work_item_branches.where(worktree_path: [nil, ""]).where.not(tmux_session: nil).update_all(tmux_session: nil)
   end
 
   private
@@ -21,15 +24,5 @@ class TmuxSyncJob < ApplicationJob
       result[path] = name if name.present? && path.present?
     end
     result
-  end
-
-  def match_sessions_to_work_items(project, sessions)
-    project.work_item_branches.with_worktree.find_each do |wib|
-      session_name = sessions[wib.worktree_path]
-      if session_name
-        @tmux_sessions[wib.work_item_id] = session_name
-        @branch_tmux_sessions[wib.id] = session_name
-      end
-    end
   end
 end

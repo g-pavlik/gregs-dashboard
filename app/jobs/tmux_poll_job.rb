@@ -2,15 +2,13 @@ class TmuxPollJob < ApplicationJob
   POLL_INTERVAL = 5.seconds
 
   def perform(project)
-    tmux_job = TmuxSyncJob.new
-    tmux_job.perform(project)
-    new_sessions = tmux_job.tmux_sessions || {}
+    snapshot = project.work_item_branches.pluck(:id, :tmux_session).to_h
 
-    cache_key = "tmux_sessions:#{project.id}"
-    previous = Rails.cache.read(cache_key) || {}
+    TmuxSyncJob.new.perform(project)
 
-    if new_sessions != previous
-      Rails.cache.write(cache_key, new_sessions)
+    current = project.work_item_branches.pluck(:id, :tmux_session).to_h
+
+    if current != snapshot
       Turbo::StreamsChannel.broadcast_refresh_to(project)
     end
 

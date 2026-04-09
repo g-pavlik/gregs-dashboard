@@ -12,11 +12,9 @@ class SyncAllJobTest < ActiveSupport::TestCase
     @original_branch_perform = BranchSyncJob.instance_method(:perform)
     @original_github_perform = GithubSyncJob.instance_method(:perform)
     @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
-    @original_tmux_sessions = TmuxSyncJob.instance_method(:tmux_sessions)
     BranchSyncJob.define_method(:perform) { |_project| }
     GithubSyncJob.define_method(:perform) { |_project| }
     TmuxSyncJob.define_method(:perform) { |_project| }
-    TmuxSyncJob.define_method(:tmux_sessions) { {} }
   end
 
   teardown do
@@ -24,7 +22,6 @@ class SyncAllJobTest < ActiveSupport::TestCase
     BranchSyncJob.define_method(:perform, @original_branch_perform)
     GithubSyncJob.define_method(:perform, @original_github_perform)
     TmuxSyncJob.define_method(:perform, @original_tmux_perform)
-    TmuxSyncJob.define_method(:tmux_sessions, @original_tmux_sessions)
   end
 
   test "link_stacks sets parent when gh_pr_base_branch matches another item's branch" do
@@ -99,10 +96,9 @@ class SyncAllJobTest < ActiveSupport::TestCase
     unranked_item = create_work_item_with_branch(
       project: @project, branch_name: "unranked-feature",
       title: "Unranked with tmux", priority_position: nil,
-      worktree_path: "/work/unranked", gh_pr_state: "open"
+      worktree_path: "/work/unranked", gh_pr_state: "open",
+      tmux_session: "session-1"
     )
-
-    TmuxSyncJob.define_method(:tmux_sessions) { { unranked_item.id => "session-1" } }
 
     @job.perform(@project)
 
@@ -114,10 +110,9 @@ class SyncAllJobTest < ActiveSupport::TestCase
     ranked_item = create_work_item_with_branch(
       project: @project, branch_name: "already-ranked",
       title: "Already ranked", priority_position: 2,
-      worktree_path: "/work/already-ranked", gh_pr_state: "open"
+      worktree_path: "/work/already-ranked", gh_pr_state: "open",
+      tmux_session: "session-1"
     )
-
-    TmuxSyncJob.define_method(:tmux_sessions) { { ranked_item.id => "session-1" } }
 
     @job.perform(@project)
 
@@ -132,15 +127,15 @@ class SyncAllJobTest < ActiveSupport::TestCase
     item_a = create_work_item_with_branch(
       project: @project, branch_name: "tmux-a",
       title: "Tmux A", priority_position: nil,
-      worktree_path: "/work/tmux-a", gh_pr_state: "open"
+      worktree_path: "/work/tmux-a", gh_pr_state: "open",
+      tmux_session: "sess-a"
     )
     item_b = create_work_item_with_branch(
       project: @project, branch_name: "tmux-b",
       title: "Tmux B", priority_position: nil,
-      worktree_path: "/work/tmux-b", gh_pr_state: "open"
+      worktree_path: "/work/tmux-b", gh_pr_state: "open",
+      tmux_session: "sess-b"
     )
-
-    TmuxSyncJob.define_method(:tmux_sessions) { { item_a.id => "sess-a", item_b.id => "sess-b" } }
 
     @job.perform(@project)
 

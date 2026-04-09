@@ -7,7 +7,6 @@ class TmuxPollJobTest < ActiveSupport::TestCase
   setup do
     @project = Project.create!(name: "Test", path: "/work/test-repo", tmux_socket_path: "/tmp/tmux-test")
     @job = TmuxPollJob.new
-    Rails.cache.clear
   end
 
   test "broadcasts refresh when tmux sessions change" do
@@ -34,8 +33,10 @@ class TmuxPollJobTest < ActiveSupport::TestCase
   end
 
   test "does not broadcast when sessions unchanged" do
-    # Pre-populate cache with empty sessions
-    Rails.cache.write("tmux_sessions:#{@project.id}", {})
+    create_work_item_with_branch(
+      project: @project, branch_name: "feature",
+      title: "Feature", worktree_path: "/work/feature"
+    )
 
     # Stub tmux to return nothing
     TmuxSyncJob.define_method(:`) { |_| "" }

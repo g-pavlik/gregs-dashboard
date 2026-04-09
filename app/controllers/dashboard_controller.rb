@@ -3,19 +3,12 @@ class DashboardController < ApplicationController
     if @project.persisted?
       enqueue_sync
 
-      tmux_job = TmuxSyncJob.new
-      tmux_job.perform(@project)
-      @tmux_sessions = tmux_job.tmux_sessions || {}
-      @branch_tmux_sessions = tmux_job.branch_tmux_sessions || {}
-
       @github_repo = @project.github_repo
       @ranked_stacks = group_into_stacks(flatten_with_children(@project.work_items.active.ranked.roots.includes(:branches)))
       unranked_roots = @project.work_items.active.unranked.roots.includes(:branches)
-        .sort_by { |item| [-item.importance_score(@tmux_sessions), item.updated_at ? -item.updated_at.to_f : 0] }
+        .sort_by { |item| [-item.importance_score, -(item.created_at&.to_f || 0)] }
       @unranked_stacks = group_into_stacks(flatten_with_children(unranked_roots))
     else
-      @tmux_sessions = {}
-      @branch_tmux_sessions = {}
       @ranked_stacks = []
       @unranked_stacks = []
     end

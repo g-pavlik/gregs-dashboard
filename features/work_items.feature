@@ -76,7 +76,7 @@ Feature: Work Items
   @tmux_sessions
   Scenario: Demote moves item to bottom of prioritized list when tmux session active
     Given a project exists
-    And a prioritized work item "Alpha" at position 1
+    And a prioritized work item "Alpha" with branch "alpha-branch" at position 1
     And a prioritized work item "Beta" at position 2
     And tmux sessions are active for "Alpha"
     When I visit the dashboard

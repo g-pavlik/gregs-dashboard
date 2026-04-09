@@ -23,13 +23,13 @@ class WorkItem < ApplicationRecord
     states.first
   end
 
-  def importance_score(tmux_sessions = {})
+  def importance_score
     score = 0
     score += 1 if branches.any?
     score += 1 if gh_issue_number.present?
     score += 2 if branches.any? { |b| b.worktree_path.present? }
     score += 3 if branches.any? { |b| b.gh_pr_number.present? }
-    score += 4 if tmux_sessions[id]
+    score += 4 if branches.any? { |b| b.tmux_session.present? }
     score -= 20 if display_pr_state == "merged"
     score
   end
