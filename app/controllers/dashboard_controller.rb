@@ -1,16 +1,25 @@
 class DashboardController < ApplicationController
+  PER_PAGE = 5
+
   def index
     if @project.persisted?
       enqueue_sync
 
       @github_repo = @project.github_repo
       @ranked_stacks = group_into_stacks(flatten_with_children(@project.work_items.active.ranked.roots.includes(:branches)))
-      unranked_roots = @project.work_items.active.unranked.roots.includes(:branches)
-        .sort_by { |item| [-item.importance_score, -(item.created_at&.to_f || 0)] }
-      @unranked_stacks = group_into_stacks(flatten_with_children(unranked_roots))
+
+      unranked_roots = @project.work_items.active.unranked.roots.includes(:branches).by_importance
+      @unranked_page = [params.fetch(:unranked_page, 1).to_i, 1].max
+      @unranked_total_pages = [(unranked_roots.count / PER_PAGE.to_f).ceil, 1].max
+      @unranked_page = [@unranked_page, @unranked_total_pages].min
+      @unranked_stacks = group_into_stacks(
+        flatten_with_children(unranked_roots.offset((@unranked_page - 1) * PER_PAGE).limit(PER_PAGE))
+      )
     else
       @ranked_stacks = []
       @unranked_stacks = []
+      @unranked_page = 1
+      @unranked_total_pages = 1
     end
   end
 

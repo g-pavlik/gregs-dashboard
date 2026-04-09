@@ -30,6 +30,7 @@ end
 Given("an unprioritized work item {string} with branch {string}") do |title, branch|
   item = @project.work_items.create!(title: title)
   item.branches.create!(project: @project, branch_name: branch, worktree_path: "/work/#{branch}")
+  item.refresh_importance_score!
 end
 
 Given("a child work item {string} with branch {string} under {string}") do |title, branch, parent_title|
@@ -222,6 +223,7 @@ Given("an unprioritized work item {string} with branch {string} and PR number {i
     gh_pr_number: pr,
     gh_pr_state: "open"
   )
+  item.refresh_importance_score!
 end
 
 Given("an unprioritized work item {string} with branch {string} and worktree {string}") do |title, branch, worktree|
@@ -231,6 +233,7 @@ Given("an unprioritized work item {string} with branch {string} and worktree {st
     branch_name: branch,
     worktree_path: worktree
   )
+  item.refresh_importance_score!
 end
 
 Then("I should see status {string} for {string}") do |status, title|

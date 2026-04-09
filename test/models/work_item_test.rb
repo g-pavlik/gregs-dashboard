@@ -69,48 +69,56 @@ class WorkItemTest < ActiveSupport::TestCase
     assert_equal 2, roots.size
   end
 
-  test "importance_score with no signals is 0" do
+  test "compute_importance_score with no signals is 0" do
     item = WorkItem.new(project: @project, title: "Bare")
-    assert_equal 0, item.importance_score
+    assert_equal 0, item.compute_importance_score
   end
 
-  test "importance_score weights branch=1, worktree=2, tmux=4" do
+  test "compute_importance_score weights branch=1, worktree=2, tmux=4" do
     item = create_work_item_with_branch(project: @project, branch_name: "feat", title: "Branch only")
-    assert_equal 1, item.importance_score
+    assert_equal 1, item.compute_importance_score
 
     item.branches.first.update!(worktree_path: "/work/feat")
-    assert_equal 3, item.reload.importance_score
+    assert_equal 3, item.reload.compute_importance_score
 
     item.branches.first.update!(tmux_session: "my-session")
-    assert_equal 7, item.reload.importance_score
+    assert_equal 7, item.reload.compute_importance_score
   end
 
-  test "importance_score includes gh_issue_number (+1)" do
+  test "compute_importance_score includes gh_issue_number (+1)" do
     item = @project.work_items.create!(title: "Issue only", gh_issue_number: 123)
-    assert_equal 1, item.importance_score
+    assert_equal 1, item.compute_importance_score
   end
 
-  test "importance_score includes gh_pr_number (+3)" do
+  test "compute_importance_score includes gh_pr_number (+3)" do
     item = create_work_item_with_branch(project: @project, branch_name: "pr-branch", title: "With PR", gh_pr_number: 456)
-    assert_equal 4, item.importance_score  # branch(1) + pr(3)
+    assert_equal 4, item.compute_importance_score  # branch(1) + pr(3)
   end
 
-  test "importance_score penalizes merged-only items below zero" do
+  test "compute_importance_score penalizes merged-only items below zero" do
     item = create_work_item_with_branch(project: @project, branch_name: "done", title: "Merged", gh_pr_number: 1, gh_pr_state: "merged")
-    assert_operator item.importance_score, :<, 0
+    assert_operator item.compute_importance_score, :<, 0
   end
 
-  test "importance_score: merged penalty does not apply when open PR exists" do
+  test "compute_importance_score: merged penalty does not apply when open PR exists" do
     item = create_work_item_with_branch(project: @project, branch_name: "old", title: "Mixed", gh_pr_number: 1, gh_pr_state: "merged")
     item.branches.create!(project: @project, branch_name: "new", gh_pr_number: 2, gh_pr_state: "open")
-    assert_operator item.importance_score, :>, 0
+    assert_operator item.compute_importance_score, :>, 0
   end
 
-  test "importance_score: PR item ranks above bare worktree" do
+  test "compute_importance_score: PR item ranks above bare worktree" do
     pr_item = create_work_item_with_branch(project: @project, branch_name: "pr-feat", title: "PR", gh_pr_number: 100)
     wt_item = create_work_item_with_branch(project: @project, branch_name: "wt-feat", title: "WT", worktree_path: "/work/wt")
 
-    assert_operator pr_item.importance_score, :>, wt_item.importance_score
+    assert_operator pr_item.compute_importance_score, :>, wt_item.compute_importance_score
+  end
+
+  test "refresh_importance_score! persists computed score to DB" do
+    item = create_work_item_with_branch(project: @project, branch_name: "feat", title: "Test", worktree_path: "/work/feat", gh_pr_number: 1)
+    assert_equal 0, item.importance_score  # default
+
+    item.refresh_importance_score!
+    assert_equal 6, item.reload.importance_score  # branch(1) + worktree(2) + pr(3)
   end
 
   test "display_pr_state returns nil when no branches" do

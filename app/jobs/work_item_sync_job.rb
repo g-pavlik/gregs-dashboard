@@ -28,7 +28,10 @@ class WorkItemSyncJob < ApplicationJob
     changed = item.changed? || any_branch_changed
     item.save! if item.changed?
 
-    Turbo::StreamsChannel.broadcast_refresh_to(item.project) if changed
+    if changed
+      item.refresh_importance_score!
+      Turbo::StreamsChannel.broadcast_refresh_to(item.project)
+    end
     reschedule(item)
   end
 

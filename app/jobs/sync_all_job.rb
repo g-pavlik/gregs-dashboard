@@ -4,6 +4,7 @@ class SyncAllJob < ApplicationJob
     GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
 
     TmuxSyncJob.perform_now(project)
+    WorkItem.refresh_importance_scores!(project.work_items.active)
 
     promote_tmux_items(project)
     archive_stale_items(project)

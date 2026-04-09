@@ -9,6 +9,11 @@ class WorkItem < ApplicationRecord
   scope :active, -> { where(archived: false) }
   scope :ranked, -> { where.not(priority_position: nil).order(:priority_position) }
   scope :unranked, -> { where(priority_position: nil) }
+  scope :by_importance, -> { order(importance_score: :desc, created_at: :desc) }
+
+  def self.refresh_importance_scores!(scope = all)
+    scope.includes(:branches).find_each(&:refresh_importance_score!)
+  end
 
   def sync_interval
     return 5.minutes if priority_position.nil?
@@ -23,7 +28,7 @@ class WorkItem < ApplicationRecord
     states.first
   end
 
-  def importance_score
+  def compute_importance_score
     score = 0
     score += 1 if branches.any?
     score += 1 if gh_issue_number.present?
@@ -32,5 +37,10 @@ class WorkItem < ApplicationRecord
     score += 4 if branches.any? { |b| b.tmux_session.present? }
     score -= 20 if display_pr_state == "merged"
     score
+  end
+
+  def refresh_importance_score!
+    new_score = compute_importance_score
+    update_column(:importance_score, new_score) if importance_score != new_score
   end
 end
