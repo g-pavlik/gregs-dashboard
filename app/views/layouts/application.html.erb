@@ -32,7 +32,8 @@
           <a href="https://github.com/<%= @project.github_repo %>/pulls?q=is%3Apr+is%3Amerged+involves%3A%40me+sort%3Aupdated-desc" target="_blank" rel="noopener" class="flex items-center text-white/70 hover:text-white/90 transition" title="My merged PRs">
             <%= render "shared/icon_pr_merged" %>
           </a>
-          <a href="#" target="_blank" rel="noopener" class="flex items-center gap-1 text-sm text-white/70 hover:text-white/90 transition" title="Merged in last 7 days" data-controller="merged-link" data-merged-link-repo-value="<%= @project.github_repo %>">
+          <% merged_since = 7.days.ago.strftime("%Y-%m-%d") %>
+          <a href="https://github.com/<%= @project.github_repo %>/pulls?q=is%3Apr+is%3Amerged+assignee%3A%40me+merged%3A%3E<%= merged_since %>+sort%3Aupdated-desc" target="_blank" rel="noopener" class="flex items-center gap-1 text-sm text-white/70 hover:text-white/90 transition" title="Merged in last 7 days" data-controller="merged-link" data-merged-link-repo-value="<%= @project.github_repo %>">
             <%= render "shared/icon_calendar" %>
             <span>7d</span>
           </a>
@@ -45,6 +46,11 @@
           <span class="flex items-center gap-1.5 text-sm rounded px-2 py-0.5 <%= alert ? 'text-state-alert animate-alert bg-surface-alert' : 'text-white/70' %>" title="GitHub API: <%= pct_used %>% used (<%= used %>/<%= rate_limit["limit"] %>)">
             <%= render "shared/icon_octocat" %>
             <%= pct_used %>%
+          </span>
+        <% else %>
+          <span class="flex items-center gap-1.5 text-sm text-white/40" title="GitHub API: loading…">
+            <%= render "shared/icon_octocat" %>
+            ?%
           </span>
         <% end %>
       <button data-action="click->drawer#toggle" class="p-2 rounded hover:bg-white/15 transition" aria-label="Settings">
