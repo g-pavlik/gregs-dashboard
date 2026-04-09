@@ -177,6 +177,54 @@ Feature: Work Items
     Then "Has PR" should appear before "Has Worktree" in the unprioritized list
     And "Has Worktree" should appear before "Branch Only" in the unprioritized list
 
+  Scenario: Pagination appears when more than 5 unranked items
+    Given a project exists
+    And an unprioritized work item "Item 1"
+    And an unprioritized work item "Item 2"
+    And an unprioritized work item "Item 3"
+    And an unprioritized work item "Item 4"
+    And an unprioritized work item "Item 5"
+    And an unprioritized work item "Item 6"
+    When I visit the dashboard
+    Then I should see pagination
+    And the unprioritized list should have 5 work items
+
+  Scenario: Pagination hidden when 5 or fewer unranked items
+    Given a project exists
+    And an unprioritized work item "Item 1"
+    And an unprioritized work item "Item 2"
+    And an unprioritized work item "Item 3"
+    When I visit the dashboard
+    Then I should not see pagination
+
+  Scenario: Clicking Next shows next page of unranked items
+    Given a project exists
+    And an unprioritized work item "Item 1"
+    And an unprioritized work item "Item 2"
+    And an unprioritized work item "Item 3"
+    And an unprioritized work item "Item 4"
+    And an unprioritized work item "Item 5"
+    And an unprioritized work item "Item 6"
+    When I visit the dashboard
+    Then I should not see "Item 1"
+    When I click next page
+    Then I should see "Item 1"
+    And the unprioritized list should have 1 work item
+
+  Scenario: Pagination only reloads unranked section
+    Given a project exists
+    And a prioritized work item "Ranked Item" at position 1
+    And an unprioritized work item "Item 1"
+    And an unprioritized work item "Item 2"
+    And an unprioritized work item "Item 3"
+    And an unprioritized work item "Item 4"
+    And an unprioritized work item "Item 5"
+    And an unprioritized work item "Item 6"
+    When I visit the dashboard
+    Then the prioritized list should have 1 work item
+    When I click next page
+    Then the prioritized list should have 1 work item
+
   Scenario: Shows placeholder when no work items
     When I visit the dashboard
     Then I should see "Work items will appear here"

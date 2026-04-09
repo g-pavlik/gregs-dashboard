@@ -254,6 +254,22 @@ Given("tmux sessions are active for {string}") do |title|
   TmuxSyncJob.define_method(:perform) { |_project| }
 end
 
+# --- Pagination steps ---
+
+Then("I should see pagination") do
+  assert_selector "[data-testid='pagination']"
+end
+
+Then("I should not see pagination") do
+  assert_no_selector "[data-testid='pagination']"
+end
+
+When("I click next page") do
+  within "[data-testid='pagination']" do
+    click_link "→"
+  end
+end
+
 # --- Importance score sorting steps ---
 
 Then("{string} should appear before {string} in the unprioritized list") do |first_title, second_title|
