@@ -197,6 +197,39 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # ─── Event logging ──────────────────────────────────────────────────
+
+  test "logs hook event on successful tmux push" do
+    assert_difference "HookEvent.count", 1 do
+      post "/h/#{@token}", params: {
+        type: "tmux",
+        session_path: "/work/test-repo",
+        sessions: [{ name: "sess", path: "/work/wt", branch: "feat" }]
+      }, as: :json
+    end
+
+    event = HookEvent.last
+    assert_equal "tmux", event.hook_type
+    assert_equal "ok", event.status
+    assert_equal @project.id, event.project_id
+    assert event.action_list.any? { |a| a.include?("Created WI") }
+  end
+
+  test "logs hook event on project not found" do
+    assert_difference "HookEvent.count", 1 do
+      post "/h/#{@token}", params: {
+        type: "git",
+        repo_path: "/unknown",
+        worktrees: []
+      }, as: :json
+    end
+
+    event = HookEvent.last
+    assert_equal "not_found", event.status
+    assert_nil event.project_id
+    assert event.action_list.any? { |a| a.include?("/unknown") }
+  end
+
   # ─── Unknown type ──────────────────────────────────────────────────
 
   test "returns 422 for unknown type" do

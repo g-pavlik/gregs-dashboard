@@ -18,5 +18,6 @@ Rails.application.routes.draw do
 
   resources :work_items, only: :update
   resources :api_tokens, only: [ :create, :destroy ]
+  resources :hook_events, only: :index
   post "/h/:token", to: "hooks#receive", as: :hook
 end

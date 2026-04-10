@@ -16,6 +16,7 @@ class SyncAllJob < ApplicationJob
 
     broadcast_refresh(project)
     schedule_tmux_poll(project) if pull_mode?
+    schedule_prune_hook_events
   end
 
   private
@@ -108,6 +109,13 @@ class SyncAllJob < ApplicationJob
       result.concat(subtree_in_order(child))
     end
     result
+  end
+
+  def schedule_prune_hook_events
+    cache_key = "prune_hook_events_running"
+    return if Rails.cache.read(cache_key)
+    Rails.cache.write(cache_key, true, expires_in: 1.hour)
+    PruneHookEventsJob.perform_later
   end
 
   def link_stacks(project)

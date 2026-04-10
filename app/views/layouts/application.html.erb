@@ -28,6 +28,7 @@
     <header class="fixed top-0 left-0 right-0 h-14 bg-surface-header text-white flex items-center justify-between px-5 z-40">
       <span class="text-lg font-semibold">Dev Dashboard</span>
       <span class="ml-3 text-xs px-2 py-0.5 rounded <%= sync_mode == :push ? 'bg-state-open/20 text-state-open' : 'bg-white/10 text-white/50' %>" title="Sync mode: <%= sync_mode %>"><%= sync_mode == :push ? '⬆ push' : '⬇ pull' %></span>
+      <%= link_to "Hooks", hook_events_path, class: "ml-2 text-xs text-white/50 hover:text-white/80" %>
       <div class="flex items-center gap-4">
         <% if @project&.github_repo.present? %>
           <a href="https://github.com/<%= @project.github_repo %>/pulls?q=is%3Apr+is%3Amerged+involves%3A%40me+sort%3Aupdated-desc" target="_blank" rel="noopener" class="flex items-center text-white/70 hover:text-white/90 transition" title="My merged PRs">

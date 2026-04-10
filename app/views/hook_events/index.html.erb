@@ -1,0 +1,50 @@
+<h2 class="mt-6 text-lg font-semibold text-text-heading">Hook Events</h2>
+<p class="text-sm text-text-secondary mb-4">Last 20 incoming pushes from gd-agent</p>
+
+<% if @events.any? %>
+  <table class="w-full text-sm" data-testid="hook-events-table">
+    <thead>
+      <tr class="border-b border-border-subtle text-left text-text-heading">
+        <th class="py-2 pr-4">Time</th>
+        <th class="py-2 pr-4">Type</th>
+        <th class="py-2 pr-4">Project</th>
+        <th class="py-2 pr-4">Status</th>
+        <th class="py-2">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @events.each do |event| %>
+        <tr class="border-b border-border-muted" data-testid="hook-event-row">
+          <td class="py-2 pr-4 text-text-secondary text-xs whitespace-nowrap">
+            <%= event.created_at.strftime("%b %d %H:%M:%S") %>
+          </td>
+          <td class="py-2 pr-4 text-text-primary"><%= event.hook_type %></td>
+          <td class="py-2 pr-4 text-text-secondary">
+            <%= event.project&.name || "—" %>
+          </td>
+          <td class="py-2 pr-4">
+            <% case event.status %>
+            <% when "ok" %>
+              <span class="text-state-open">ok</span>
+            <% when "not_found" %>
+              <span class="text-state-alert">not found</span>
+            <% when "unauthorized" %>
+              <span class="text-state-closed">unauthorized</span>
+            <% else %>
+              <span class="text-state-neutral"><%= event.status %></span>
+            <% end %>
+          </td>
+          <td class="py-2">
+            <ul class="text-xs text-text-secondary">
+              <% event.action_list.each do |action| %>
+                <li><%= action %></li>
+              <% end %>
+            </ul>
+          </td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+<% else %>
+  <p class="text-text-muted">No hook events yet. Push data with gd-agent to see events here.</p>
+<% end %>
