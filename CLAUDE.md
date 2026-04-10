@@ -22,8 +22,10 @@ RTK hooks rewrite shell commands automatically. For Playwright CLI commands, use
 
 - Rails 8.x, SQLite, Solid Queue, Solid Cache
 - Async queue adapter in development (jobs run in Puma threads, no separate worker)
-- Single-user, no auth, runs locally
+- Account model (single-user for now, multi-user later), no web auth yet
+- API tokens for push-based hook authentication (SHA256 digest, shown once)
 - Turbo Streams for real-time updates (broadcast_refresh_to)
+- `GD_SYNC_MODE=push` disables git/tmux polling, relies on `gd-agent` hooks
 
 ## Data Model
 
@@ -38,15 +40,29 @@ RTK hooks rewrite shell commands automatically. For Playwright CLI commands, use
 
 ### Branch Sync Logic
 
-- Worktree-first lookup: if a branch's worktree path matches an existing work item's branch, attach to that work item
-- Otherwise find by branch name, or create a new work item
-- Branches are shared: switching a worktree to an existing branch attaches it to the work item without removing from others
+- Each branch gets its own work item (1:1). Worktree path is a transient marker.
+- Switching a worktree clears the old branch's worktree_path and updates the new one
+- Tmux session state persisted on `work_item_branches.tmux_session` (not in-memory)
+- `importance_score` persisted on `work_items` column, refreshed after sync jobs
 
 ## Background Jobs
 
 - **SyncAllJob** — full sync triggered on page load (debounced 30s). Runs BranchSync, GithubSync, TmuxSync, then promotes/archives/links stacks
 - **TmuxPollJob** — self-rescheduling every 5s, broadcasts Turbo refresh only when sessions change. Dedup guard: 1-minute cache key prevents multiple chains
 - **WorkItemSyncJob** — per-item sync, iterates all branches. Interval scales with priority position
+
+## Push Hooks (`bin/gd-agent`)
+
+- Single script, auto-detects tmux vs git from env vars (`GIT_DIR` checked before `TMUX`)
+- Single URL param: `https://host/h/TOKEN`
+- Server endpoint: `POST /h/:token` → `HooksController#receive`
+- See `INSTALL.md` for setup, `HOOKS.md` for current installation status
+
+### Known gotchas
+- `git worktree add` runs post-checkout WITHOUT setting `GIT_DIR` — hook needs `GIT_DIR=.git` prefix
+- `git rev-parse --show-toplevel` returns worktree dir, not main repo — use `--git-common-dir`
+- tmux `set-hook -g` overwrites — use `-ga` to append alongside existing hooks
+- `data-turbo-permanent` on interactive elements (drawer, pagination) to survive broadcast morphs
 
 ## Testing Helpers
 
