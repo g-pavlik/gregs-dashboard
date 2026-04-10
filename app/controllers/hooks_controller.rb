@@ -129,7 +129,7 @@ class HooksController < ActionController::API
     # For unauthorized requests we don't have an account — skip DB logging
     return unless account
 
-    HookEvent.create!(
+    event = HookEvent.create!(
       account: account,
       project: project,
       hook_type: params[:type] || "unknown",
@@ -137,6 +137,13 @@ class HooksController < ActionController::API
       status: status,
       actions: (actions || []).to_json,
       raw_payload: request.raw_post.truncate(2000)
+    )
+
+    Turbo::StreamsChannel.broadcast_prepend_to(
+      "hook_events",
+      target: "hook_events",
+      partial: "hook_events/event_row",
+      locals: { event: event }
     )
   end
 end
