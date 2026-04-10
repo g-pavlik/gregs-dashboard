@@ -27,11 +27,26 @@
 
 # ─── Validate arguments ───────────────────────────────────────────────
 
+# Support --ping flag for connectivity testing
+if [ "$1" = "--ping" ]; then
+  HOOK_URL="$2"
+  if [ -z "$HOOK_URL" ]; then
+    echo "gd-agent: missing URL argument" >&2
+    echo "usage: gd-agent --ping https://your-dashboard.example.com/h/TOKEN" >&2
+    exit 0
+  fi
+  PAYLOAD='{"type":"ping"}'
+  curl -s --max-time 5 -w "\nHTTP %{http_code}" -H "Content-Type: application/json" -d "$PAYLOAD" "$HOOK_URL"
+  echo ""
+  exit 0
+fi
+
 HOOK_URL="$1"
 
 if [ -z "$HOOK_URL" ]; then
   echo "gd-agent: missing URL argument" >&2
   echo "usage: gd-agent https://your-dashboard.example.com/h/TOKEN" >&2
+  echo "       gd-agent --ping https://your-dashboard.example.com/h/TOKEN" >&2
   exit 0
 fi
 

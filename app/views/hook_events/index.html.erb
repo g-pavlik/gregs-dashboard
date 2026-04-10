@@ -20,5 +20,51 @@
 </table>
 
 <% if @events.empty? %>
-  <p class="mt-4 text-text-muted">No hook events yet. Push data with gd-agent to see events here.</p>
+  <p class="mt-4 text-text-muted">No hook events yet. Set up the integrations below to start receiving data.</p>
 <% end %>
+
+<div class="mt-8 space-y-4" data-testid="setup-instructions">
+  <% unless @has_token %>
+    <div class="p-3 rounded border border-state-alert bg-surface-alert/10 text-sm">
+      <strong class="text-text-primary">First:</strong>
+      <span class="text-text-secondary">Create an API token in <a href="<%= root_path %>" class="underline">Settings</a> (gear icon) before setting up hooks.</span>
+    </div>
+  <% end %>
+
+  <details data-testid="tmux-setup" <%= "open" unless @has_tmux_events %>>
+    <summary class="cursor-pointer text-sm font-semibold text-text-primary hover:text-text-heading">
+      Tmux Setup
+      <% if @has_tmux_events %><span class="ml-2 text-xs text-state-open font-normal">receiving events</span><% end %>
+    </summary>
+    <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
+      <p class="mb-2">Add to your <code>~/.tmux.conf</code>:</p>
+      <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto mb-2"><code># Push session state to dashboard
+set-hook -ga session-created 'run-shell "/path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN"'
+set-hook -ga session-closed  'run-shell "/path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN"'</code></pre>
+      <p class="text-xs text-text-muted">Use <code>-ga</code> to append if you have existing session hooks. Apply without restarting: <code>tmux source-file ~/.tmux.conf</code></p>
+    </div>
+  </details>
+
+  <details data-testid="git-setup" <%= "open" unless @has_git_events %>>
+    <summary class="cursor-pointer text-sm font-semibold text-text-primary hover:text-text-heading">
+      Git Setup
+      <% if @has_git_events %><span class="ml-2 text-xs text-state-open font-normal">receiving events</span><% end %>
+    </summary>
+    <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
+      <p class="mb-2">Create <code>.git/hooks/post-checkout</code> in your <strong>main repo</strong> (not a worktree):</p>
+      <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto mb-2"><code>#!/bin/sh
+GIT_DIR=.git /path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN</code></pre>
+      <p class="mb-2 text-xs text-text-muted">Then make it executable: <code>chmod +x .git/hooks/post-checkout</code></p>
+      <p class="text-xs text-text-muted"><code>GIT_DIR=.git</code> is required — <code>git worktree add</code> doesn't set it. The hook is shared across all worktrees automatically.</p>
+    </div>
+  </details>
+
+  <details data-testid="ping-setup">
+    <summary class="cursor-pointer text-sm font-semibold text-text-primary hover:text-text-heading">Test Connectivity</summary>
+    <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
+      <p class="mb-2">Verify your token and connection:</p>
+      <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto"><code>gd-agent --ping https://YOUR-HOST/h/YOUR-TOKEN</code></pre>
+      <p class="mt-2 text-xs text-text-muted">Should print <code>HTTP 204</code> on success, <code>HTTP 401</code> if token is invalid.</p>
+    </div>
+  </details>
+</div>
