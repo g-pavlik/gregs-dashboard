@@ -1,5 +1,5 @@
 <% depth = local_assigns.fetch(:depth, 0) %>
-<% cache [item, item.branches.map(&:tmux_session), local_assigns[:github_repo], section, depth, local_assigns[:show_fold_toggle]] do %>
+<% cache [item, item.branches.map(&:tmux_session), local_assigns[:github_repo], section, depth, local_assigns[:has_children]] do %>
 <% is_child = depth > 0 %>
 <% row_py = is_child ? "py-1" : "py-2" %>
 <% has_tmux = item.branches.any? { |b| b.tmux_session.present? } %>
@@ -24,7 +24,7 @@
          data-inline-edit-url-value="<%= work_item_path(item) %>"
          data-action="click->inline-edit#edit"
          style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
-      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% if local_assigns[:show_fold_toggle] %><button data-action="click->stack-fold#toggle" data-stack-fold-target="toggle" class="text-text-secondary ml-0.5 cursor-pointer" title="Fold/unfold stack">▾</button> <% end %><% end %><span data-inline-edit-target="display"><%= item.title %></span>
+      <% if local_assigns[:has_children] %><button data-action="click->stack-fold#toggle" data-stack-fold-target="toggle" class="text-text-secondary mr-1 cursor-pointer" title="Fold/unfold stack">▾</button><% end %><% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><span data-inline-edit-target="display"><%= item.title %></span>
     </div>
     <% item.branches.each do |branch| %>
       <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
