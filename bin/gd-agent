@@ -1,0 +1,167 @@
+#!/bin/sh
+# gd-agent — Push local state to Greg's Dashboard
+#
+# This script is called from tmux and git hooks. It auto-detects
+# which context it's running in, collects relevant data, and POSTs
+# it to your dashboard.
+#
+# Dependencies: curl, git, tmux (only the one relevant to the hook)
+#
+# Usage:
+#   gd-agent https://your-dashboard.example.com/h/YOUR_TOKEN
+#
+# Installation:
+#
+#   Tmux — add to tmux.conf or tmuxinator config:
+#     set-hook -g session-created 'run-shell "gd-agent URL"'
+#     set-hook -g session-closed  'run-shell "gd-agent URL"'
+#
+#   Git — create .git/hooks/post-checkout with:
+#     #!/bin/sh
+#     gd-agent URL
+#
+# This script ALWAYS exits 0. Hooks should never block your work.
+
+# ─── Validate arguments ───────────────────────────────────────────────
+
+HOOK_URL="$1"
+
+if [ -z "$HOOK_URL" ]; then
+  echo "gd-agent: missing URL argument" >&2
+  echo "usage: gd-agent https://your-dashboard.example.com/h/TOKEN" >&2
+  exit 0
+fi
+
+# ─── Detect context ───────────────────────────────────────────────────
+#
+# Tmux hooks run with the TMUX environment variable set.
+# Git hooks run with GIT_DIR set (usually to ".git").
+# If neither is set, we can't do anything useful.
+
+CONTEXT=""
+
+if [ -n "$TMUX" ]; then
+  CONTEXT="tmux"
+elif [ -n "$GIT_DIR" ]; then
+  CONTEXT="git"
+else
+  echo "gd-agent: not inside a tmux or git hook (TMUX and GIT_DIR both unset)" >&2
+  exit 0
+fi
+
+# ─── Helper: build JSON safely ────────────────────────────────────────
+#
+# Escapes double quotes and backslashes in a string for JSON embedding.
+
+json_escape() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+# ─── Gather tmux data ─────────────────────────────────────────────────
+#
+# Collects the tmux socket path, the triggering session's working
+# directory (used to match the project by path), and all active
+# sessions with their working directories.
+#
+# The server tries to match the project in two ways:
+#   1. By session_path (the triggering session's working directory)
+#   2. By socket_path (fallback, requires tmux_socket_path on project)
+
+gather_tmux_data() {
+  # The TMUX variable format is: /path/to/socket,pid,index
+  SOCKET_PATH=$(echo "$TMUX" | cut -d, -f1)
+
+  # The session's starting directory — typically the project root.
+  # tmux expands this in the context of the session that triggered the hook.
+  SESSION_PATH=$(tmux display-message -p '#{session_path}' 2>/dev/null) || true
+
+  # Build a JSON array of all active sessions
+  SESSIONS="[]"
+  RAW_SESSIONS=$(tmux list-sessions -F '#{session_name}:#{session_path}' 2>/dev/null) || true
+
+  if [ -n "$RAW_SESSIONS" ]; then
+    echo "$RAW_SESSIONS" | while IFS=: read -r session_name session_path; do
+      escaped_name=$(json_escape "$session_name")
+      escaped_path=$(json_escape "$session_path")
+      printf '{"name":"%s","path":"%s"}\n' "$escaped_name" "$escaped_path"
+    done > /tmp/gd-agent-sessions-$$ 2>/dev/null
+
+    if [ -s /tmp/gd-agent-sessions-$$ ]; then
+      SESSIONS="[$(paste -sd, /tmp/gd-agent-sessions-$$)]"
+    fi
+    rm -f /tmp/gd-agent-sessions-$$
+  fi
+
+  escaped_socket=$(json_escape "$SOCKET_PATH")
+  escaped_session_path=$(json_escape "$SESSION_PATH")
+  PAYLOAD="{\"type\":\"tmux\",\"socket_path\":\"$escaped_socket\",\"session_path\":\"$escaped_session_path\",\"sessions\":$SESSIONS}"
+}
+
+# ─── Gather git data ──────────────────────────────────────────────────
+#
+# Collects the repository root path, current branch name, and all
+# worktrees with their checked-out branches. The server uses the
+# repo path to find the project and updates branch/worktree state.
+
+gather_git_data() {
+  REPO_PATH=$(git rev-parse --show-toplevel 2>/dev/null) || true
+  CURRENT_BRANCH=$(git branch --show-current 2>/dev/null) || true
+
+  # Build a JSON array of worktrees from git's porcelain output.
+  # Each worktree block has:
+  #   worktree /path/to/worktree
+  #   branch refs/heads/branch-name
+  WORKTREES="[]"
+  WORKTREE_PATH=""
+
+  git worktree list --porcelain 2>/dev/null | while IFS= read -r line; do
+    case "$line" in
+      "worktree "*)
+        WORKTREE_PATH="${line#worktree }"
+        ;;
+      "branch refs/heads/"*)
+        branch_name="${line#branch refs/heads/}"
+        escaped_branch=$(json_escape "$branch_name")
+        escaped_path=$(json_escape "$WORKTREE_PATH")
+        printf '{"branch":"%s","path":"%s"}\n' "$escaped_branch" "$escaped_path"
+        ;;
+    esac
+  done > /tmp/gd-agent-worktrees-$$ 2>/dev/null
+
+  # Join lines with commas to form a JSON array
+  if [ -s /tmp/gd-agent-worktrees-$$ ]; then
+    WORKTREES="[$(paste -sd, /tmp/gd-agent-worktrees-$$)]"
+  fi
+  rm -f /tmp/gd-agent-worktrees-$$
+
+  escaped_repo=$(json_escape "$REPO_PATH")
+  escaped_branch=$(json_escape "$CURRENT_BRANCH")
+  PAYLOAD="{\"type\":\"git\",\"repo_path\":\"$escaped_repo\",\"branch\":\"$escaped_branch\",\"worktrees\":$WORKTREES}"
+}
+
+# ─── Collect data ─────────────────────────────────────────────────────
+
+case "$CONTEXT" in
+  tmux) gather_tmux_data ;;
+  git)  gather_git_data  ;;
+esac
+
+# ─── Send to dashboard ────────────────────────────────────────────────
+#
+# POST the JSON payload to the hook URL.
+#   -s           suppress progress output
+#   --max-time 5 don't hang longer than 5 seconds
+#   -o /dev/null discard response body
+#
+# The "|| true" ensures we exit 0 even if curl fails (server down,
+# network issues, etc). Your workflow should never be blocked by this.
+
+curl -s \
+  --max-time 5 \
+  -o /dev/null \
+  -H "Content-Type: application/json" \
+  -d "$PAYLOAD" \
+  "$HOOK_URL" \
+  || true
+
+exit 0
