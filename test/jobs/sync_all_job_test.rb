@@ -5,7 +5,7 @@ class SyncAllJobTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    @project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
     @job = SyncAllJob.new
 
     # Save originals and stub sub-jobs to no-op
@@ -87,7 +87,7 @@ class SyncAllJobTest < ActiveSupport::TestCase
     assert_equal [ranked.id], enqueued_item_ids
   end
 
-  test "promotes unranked item with tmux session to bottom of ranked list" do
+  test "promotes unranked tmux item and bubbles it above non-tmux ranked items" do
     ranked_item = create_work_item_with_branch(
       project: @project, branch_name: "ranked-feature",
       title: "Ranked", priority_position: 3,
@@ -102,8 +102,8 @@ class SyncAllJobTest < ActiveSupport::TestCase
 
     @job.perform(@project)
 
-    assert_equal 1, ranked_item.reload.priority_position
-    assert_equal 2, unranked_item.reload.priority_position
+    assert_equal 1, unranked_item.reload.priority_position  # tmux bubbles to top
+    assert_equal 2, ranked_item.reload.priority_position
   end
 
   test "does not re-promote already ranked item with tmux session" do
@@ -140,7 +140,7 @@ class SyncAllJobTest < ActiveSupport::TestCase
     @job.perform(@project)
 
     positions = [item_a.reload.priority_position, item_b.reload.priority_position].sort
-    assert_equal [2, 3], positions
+    assert_equal [1, 2], positions  # tmux items bubble above non-tmux "Existing"
   end
 
   test "broadcasts refresh after sync" do
@@ -268,6 +268,59 @@ class SyncAllJobTest < ActiveSupport::TestCase
     assert_equal 1, stack_root.reload.priority_position
     assert_equal 2, stack_child.reload.priority_position
     assert_equal 3, after_stack.reload.priority_position
+  end
+
+  test "rank_stacks bubbles tmux-active items above non-tmux items" do
+    item1 = create_work_item_with_branch(
+      project: @project, branch_name: "no-tmux-1",
+      title: "No Tmux 1", priority_position: 1, gh_pr_state: "open"
+    )
+    item2 = create_work_item_with_branch(
+      project: @project, branch_name: "has-tmux",
+      title: "Has Tmux", priority_position: 2, gh_pr_state: "open",
+      worktree_path: "/work/has-tmux", tmux_session: "sess-1"
+    )
+    item3 = create_work_item_with_branch(
+      project: @project, branch_name: "no-tmux-2",
+      title: "No Tmux 2", priority_position: 3, gh_pr_state: "open"
+    )
+    item4 = create_work_item_with_branch(
+      project: @project, branch_name: "also-tmux",
+      title: "Also Tmux", priority_position: 4, gh_pr_state: "open",
+      worktree_path: "/work/also-tmux", tmux_session: "sess-2"
+    )
+
+    @job.perform(@project)
+
+    # tmux items bubble up but preserve relative order among themselves
+    assert_equal 1, item2.reload.priority_position  # was 2, has tmux
+    assert_equal 2, item4.reload.priority_position  # was 4, has tmux
+    assert_equal 3, item1.reload.priority_position  # was 1, no tmux
+    assert_equal 4, item3.reload.priority_position  # was 3, no tmux
+  end
+
+  test "rank_stacks preserves order among items with same tmux status" do
+    item1 = create_work_item_with_branch(
+      project: @project, branch_name: "tmux-a",
+      title: "Tmux A", priority_position: 1, gh_pr_state: "open",
+      worktree_path: "/work/a", tmux_session: "sess-a"
+    )
+    item2 = create_work_item_with_branch(
+      project: @project, branch_name: "tmux-b",
+      title: "Tmux B", priority_position: 2, gh_pr_state: "open",
+      worktree_path: "/work/b", tmux_session: "sess-b"
+    )
+    item3 = create_work_item_with_branch(
+      project: @project, branch_name: "no-tmux",
+      title: "No Tmux", priority_position: 3, gh_pr_state: "open"
+    )
+
+    @job.perform(@project)
+
+    # Order preserved: both tmux items keep relative order
+    assert_equal 1, item1.reload.priority_position
+    assert_equal 2, item2.reload.priority_position
+    assert_equal 3, item3.reload.priority_position
   end
 
   test "link_stacks ignores items with no matching parent branch" do

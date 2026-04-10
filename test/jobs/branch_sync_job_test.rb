@@ -4,7 +4,7 @@ class BranchSyncJobTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = Project.create!(name: "Test", path: "/work/test-repo")
+    @project = create_project(name: "Test", path: "/work/test-repo")
     @project.define_singleton_method(:main_branch) { "main" }
     @job = BranchSyncJob.new
   end

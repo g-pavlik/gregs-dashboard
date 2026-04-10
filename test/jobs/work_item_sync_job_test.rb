@@ -5,7 +5,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = Project.create!(name: "Test", path: "/work/test-repo")
+    @project = create_project(name: "Test", path: "/work/test-repo")
     @item = create_work_item_with_branch(
       project: @project, branch_name: "123-fix-auth", title: "Fix Auth",
       gh_pr_number: 42, gh_pr_state: "open",

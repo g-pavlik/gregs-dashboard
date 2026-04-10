@@ -1,4 +1,5 @@
 class Project < ApplicationRecord
+  belongs_to :account
   has_many :work_items, dependent: :destroy
   has_many :work_item_branches, dependent: :destroy
 
@@ -6,7 +7,7 @@ class Project < ApplicationRecord
   validates :path, presence: true
 
   def self.current
-    first_or_initialize(name: "My Project")
+    Account.current.projects.first_or_initialize(name: "My Project")
   end
 
   def main_branch

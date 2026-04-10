@@ -4,7 +4,7 @@ class TmuxSyncJobTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = Project.create!(name: "Test", path: "/work/test-repo", tmux_socket_path: "/tmp/tmux-test")
+    @project = create_project(name: "Test", path: "/work/test-repo", tmux_socket_path: "/tmp/tmux-test")
     @job = TmuxSyncJob.new
   end
 

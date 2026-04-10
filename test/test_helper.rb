@@ -12,7 +12,15 @@ module ActiveSupport
   end
 end
 
+module TestAccountHelper
+  def create_project(**attrs)
+    account = Account.current
+    account.projects.create!(**attrs)
+  end
+end
+
 module WorkItemTestHelper
+  include TestAccountHelper
   BRANCH_ATTRS = %i[
     branch_name worktree_path gh_pr_number gh_pr_state gh_pr_review_decision
     gh_pr_base_branch gh_pr_checks_state gh_pr_checks_failed

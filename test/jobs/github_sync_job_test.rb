@@ -4,7 +4,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = Project.create!(name: "Test", path: "/work/test-repo")
+    @project = create_project(name: "Test", path: "/work/test-repo")
     @job = GithubSyncJob.new
     stub_github_repo("Org/repo")
   end

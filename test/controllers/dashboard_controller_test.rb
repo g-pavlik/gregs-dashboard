@@ -31,7 +31,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
   test "enqueues SyncAllJob instead of running synchronously" do
     Rails.cache.clear
-    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
 
     assert_enqueued_with(job: SyncAllJob, args: [project]) do
       get root_url
@@ -42,7 +42,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
 
   test "debounces SyncAllJob on rapid page loads" do
     Rails.cache.clear
-    Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    create_project(name: "Test", path: "/work/gregs-project-dashboard")
 
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }
@@ -58,7 +58,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "includes turbo_stream_from for project subscription" do
-    Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    create_project(name: "Test", path: "/work/gregs-project-dashboard")
 
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }
@@ -70,7 +70,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "renders cell partials with correct ids" do
-    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
 
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }
@@ -90,7 +90,7 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "displays work items in two sections" do
-    project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
 
     original_perform = SyncAllJob.instance_method(:perform)
     SyncAllJob.define_method(:perform) { |_project| }

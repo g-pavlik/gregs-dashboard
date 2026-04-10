@@ -17,4 +17,5 @@ Rails.application.routes.draw do
   end
 
   resources :work_items, only: :update
+  resources :api_tokens, only: [ :create, :destroy ]
 end

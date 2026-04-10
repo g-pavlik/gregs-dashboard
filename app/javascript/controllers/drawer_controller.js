@@ -18,6 +18,8 @@ export default class extends Controller {
     this.backdropTarget.hidden = true
     // Hide after transition
     setTimeout(() => { this.panelTarget.hidden = true }, 300)
+    // Remove one-time token display
+    this.panelTarget.querySelector("[data-testid='new-token-display']")?.remove()
   }
 
   toggle() {

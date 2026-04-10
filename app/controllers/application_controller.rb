@@ -5,11 +5,16 @@ class ApplicationController < ActionController::Base
   # Changes to the importmap will invalidate the etag for HTML responses
   stale_when_importmap_changes
 
+  before_action :set_account
   before_action :set_project
 
   private
 
+  def set_account
+    @account = Account.current
+  end
+
   def set_project
-    @project = Project.current
+    @project = @account.projects.first_or_initialize(name: "My Project")
   end
 end

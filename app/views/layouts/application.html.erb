@@ -68,6 +68,8 @@
 
     <%= render Settings::DrawerComponent.new do %>
       <%= render Settings::ProjectFormComponent.new(project: @project) %>
+      <hr class="my-6 border-border-muted">
+      <%= render "api_tokens/token_section", account: @account %>
     <% end %>
   </body>
 </html>

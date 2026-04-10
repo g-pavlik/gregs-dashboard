@@ -1,20 +1,22 @@
 require "test_helper"
 
 class ProjectTest < ActiveSupport::TestCase
+  include TestAccountHelper
+
   test "requires name" do
-    project = Project.new(path: "/work/test")
+    project = Account.current.projects.new(path: "/work/test")
     assert_not project.valid?
     assert_includes project.errors[:name], "can't be blank"
   end
 
   test "requires path" do
-    project = Project.new(name: "Test")
+    project = Account.current.projects.new(name: "Test")
     assert_not project.valid?
     assert_includes project.errors[:path], "can't be blank"
   end
 
   test "valid with name and path" do
-    project = Project.new(name: "Test", path: "/work/test")
+    project = Account.current.projects.new(name: "Test", path: "/work/test")
     assert project.valid?
   end
 
@@ -26,19 +28,19 @@ class ProjectTest < ActiveSupport::TestCase
   end
 
   test "current returns existing project" do
-    Project.create!(name: "Existing", path: "/work/existing")
+    create_project(name: "Existing", path: "/work/existing")
     project = Project.current
     assert_equal "Existing", project.name
     assert_not project.new_record?
   end
 
   test "main_branch detects from git repo" do
-    project = Project.new(name: "Test", path: "/work/gregs-project-dashboard")
+    project = Account.current.projects.new(name: "Test", path: "/work/gregs-project-dashboard")
     assert_includes %w[main master], project.main_branch
   end
 
   test "main_branch returns nil for blank path" do
-    project = Project.new(name: "Test", path: "")
+    project = Account.current.projects.new(name: "Test", path: "")
     assert_nil project.main_branch
   end
 end

@@ -10,13 +10,33 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_09_115726) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_10_112509) do
+  create_table "accounts", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "api_tokens", force: :cascade do |t|
+    t.integer "account_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "last_used_at"
+    t.string "last_used_ip"
+    t.string "name", null: false
+    t.string "token_digest", null: false
+    t.string "token_prefix", null: false
+    t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_api_tokens_on_account_id"
+    t.index ["token_digest"], name: "index_api_tokens_on_token_digest", unique: true
+  end
+
   create_table "projects", force: :cascade do |t|
+    t.integer "account_id", null: false
     t.datetime "created_at", null: false
     t.string "name", null: false
     t.string "path", null: false
     t.string "tmux_socket_path"
     t.datetime "updated_at", null: false
+    t.index ["account_id"], name: "index_projects_on_account_id"
   end
 
   create_table "work_item_branches", force: :cascade do |t|
@@ -56,6 +76,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_09_115726) do
     t.index ["project_id"], name: "index_work_items_on_project_id"
   end
 
+  add_foreign_key "api_tokens", "accounts"
+  add_foreign_key "projects", "accounts"
   add_foreign_key "work_item_branches", "projects"
   add_foreign_key "work_item_branches", "work_items"
   add_foreign_key "work_items", "projects"
