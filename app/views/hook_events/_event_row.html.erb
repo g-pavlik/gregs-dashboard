@@ -1,6 +1,6 @@
 <tr class="border-b border-border-muted" data-testid="hook-event-row" id="<%= dom_id(event) %>">
   <td class="py-2 pr-4 text-text-secondary text-xs whitespace-nowrap">
-    <%= event.created_at.strftime("%b %d %H:%M:%S") %>
+    <span title="<%= event.created_at.strftime("%b %d %H:%M:%S") %>"><%= time_ago_in_words(event.created_at) %> ago</span>
   </td>
   <td class="py-2 pr-4 text-text-primary"><%= event.hook_type %></td>
   <td class="py-2 pr-4 text-text-secondary">
