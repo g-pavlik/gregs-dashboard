@@ -18,7 +18,10 @@
 #
 #   Git — create .git/hooks/post-checkout with:
 #     #!/bin/sh
-#     gd-agent URL
+#     GIT_DIR=.git gd-agent URL
+#
+#   Note: GIT_DIR=.git is needed because git worktree add runs the
+#   hook without setting GIT_DIR, which prevents context detection.
 #
 # This script ALWAYS exits 0. Hooks should never block your work.
 
@@ -34,18 +37,21 @@ fi
 
 # ─── Detect context ───────────────────────────────────────────────────
 #
-# Tmux hooks run with the TMUX environment variable set.
 # Git hooks run with GIT_DIR set (usually to ".git").
-# If neither is set, we can't do anything useful.
+# Tmux hooks run with the TMUX environment variable set.
+#
+# GIT_DIR is checked first because git hooks can run inside a tmux
+# session (where TMUX is also set). GIT_DIR is the more specific
+# signal — it means a git operation triggered this script.
 
 CONTEXT=""
 
-if [ -n "$TMUX" ]; then
-  CONTEXT="tmux"
-elif [ -n "$GIT_DIR" ]; then
+if [ -n "$GIT_DIR" ]; then
   CONTEXT="git"
+elif [ -n "$TMUX" ]; then
+  CONTEXT="tmux"
 else
-  echo "gd-agent: not inside a tmux or git hook (TMUX and GIT_DIR both unset)" >&2
+  echo "gd-agent: not inside a tmux or git hook (GIT_DIR and TMUX both unset)" >&2
   exit 0
 fi
 
@@ -111,7 +117,15 @@ gather_tmux_data() {
 # repo path to find the project and updates branch/worktree state.
 
 gather_git_data() {
-  REPO_PATH=$(git rev-parse --show-toplevel 2>/dev/null) || true
+  # Use --git-common-dir to get the real repo root, not the worktree path.
+  # In a worktree, --show-toplevel returns the worktree dir, but we need
+  # the main repo path to match against the project in the dashboard.
+  GIT_COMMON_DIR=$(git rev-parse --git-common-dir 2>/dev/null) || true
+  if [ -n "$GIT_COMMON_DIR" ]; then
+    REPO_PATH=$(cd "$GIT_COMMON_DIR/.." && pwd)
+  else
+    REPO_PATH=$(git rev-parse --show-toplevel 2>/dev/null) || true
+  fi
   CURRENT_BRANCH=$(git branch --show-current 2>/dev/null) || true
 
   # Build a JSON array of worktrees from git's porcelain output.
