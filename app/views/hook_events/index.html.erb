@@ -39,8 +39,8 @@
     <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
       <p class="mb-2">Add to your <code>~/.tmux.conf</code>:</p>
       <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto mb-2"><code># Push session state to dashboard
-set-hook -ga session-created 'run-shell "/path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN"'
-set-hook -ga session-closed  'run-shell "/path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN"'</code></pre>
+set-hook -ga session-created 'run-shell "/path/to/gd-agent <%= request.protocol %><%= request.host_with_port %>/h/YOUR-TOKEN"'
+set-hook -ga session-closed  'run-shell "/path/to/gd-agent <%= request.protocol %><%= request.host_with_port %>/h/YOUR-TOKEN"'</code></pre>
       <p class="text-xs text-text-muted">Use <code>-ga</code> to append if you have existing session hooks. Apply without restarting: <code>tmux source-file ~/.tmux.conf</code></p>
     </div>
   </details>
@@ -53,7 +53,7 @@ set-hook -ga session-closed  'run-shell "/path/to/gd-agent https://YOUR-HOST/h/Y
     <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
       <p class="mb-2">Create <code>.git/hooks/post-checkout</code> in your <strong>main repo</strong> (not a worktree):</p>
       <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto mb-2"><code>#!/bin/sh
-GIT_DIR=.git /path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN</code></pre>
+GIT_DIR=.git /path/to/gd-agent <%= request.protocol %><%= request.host_with_port %>/h/YOUR-TOKEN</code></pre>
       <p class="mb-2 text-xs text-text-muted">Then make it executable: <code>chmod +x .git/hooks/post-checkout</code></p>
       <p class="text-xs text-text-muted"><code>GIT_DIR=.git</code> is required — <code>git worktree add</code> doesn't set it. The hook is shared across all worktrees automatically.</p>
     </div>
@@ -63,7 +63,7 @@ GIT_DIR=.git /path/to/gd-agent https://YOUR-HOST/h/YOUR-TOKEN</code></pre>
     <summary class="cursor-pointer text-sm font-semibold text-text-primary hover:text-text-heading">Test Connectivity</summary>
     <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
       <p class="mb-2">Verify your token and connection:</p>
-      <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto"><code>gd-agent --ping https://YOUR-HOST/h/YOUR-TOKEN</code></pre>
+      <pre class="text-xs bg-surface-header text-white/80 p-2 rounded overflow-x-auto"><code>gd-agent --ping <%= request.protocol %><%= request.host_with_port %>/h/YOUR-TOKEN</code></pre>
       <p class="mt-2 text-xs text-text-muted">Should print <code>HTTP 204</code> on success, <code>HTTP 401</code> if token is invalid.</p>
     </div>
   </details>
