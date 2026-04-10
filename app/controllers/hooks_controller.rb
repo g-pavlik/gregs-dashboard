@@ -25,18 +25,31 @@ class HooksController < ActionController::API
     end
 
     sessions = params[:sessions] || []
-    session_map = sessions.index_by { |s| s[:path] }
+    main = project.main_branch
 
-    project.work_item_branches.with_worktree.find_each do |wib|
-      session = session_map[wib.worktree_path]
-      new_value = session&.dig(:name)
-      wib.update_column(:tmux_session, new_value) if wib.tmux_session != new_value
+    # For each session, ensure a branch/work item exists, then set tmux_session
+    active_branch_ids = []
+    sessions.each do |session|
+      branch_name = session[:branch]
+      next if branch_name.blank? || branch_name == main
+
+      worktree_path = session[:path]
+      session_name = session[:name]
+
+      wib = project.work_item_branches.find_by(branch_name: branch_name)
+      if wib
+        wib.update!(worktree_path: worktree_path) if wib.worktree_path != worktree_path
+      else
+        item = project.work_items.create!(title: branch_name.sub(/\A\d+-/, "").titleize)
+        wib = item.branches.create!(project: project, branch_name: branch_name, worktree_path: worktree_path)
+      end
+
+      wib.update_column(:tmux_session, session_name) if wib.tmux_session != session_name
+      active_branch_ids << wib.id
     end
 
-    project.work_item_branches
-      .where(worktree_path: [nil, ""])
-      .where.not(tmux_session: nil)
-      .update_all(tmux_session: nil)
+    # Clear tmux_session from branches not in the active list
+    project.work_item_branches.where.not(id: active_branch_ids).where.not(tmux_session: nil).update_all(tmux_session: nil)
 
     WorkItem.refresh_importance_scores!(project.work_items.active)
     Turbo::StreamsChannel.broadcast_refresh_to(project)

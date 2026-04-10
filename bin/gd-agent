@@ -75,15 +75,22 @@ gather_tmux_data() {
   # tmux expands this in the context of the session that triggered the hook.
   SESSION_PATH=$(tmux display-message -p '#{session_path}' 2>/dev/null) || true
 
-  # Build a JSON array of all active sessions
+  # Build a JSON array of all active sessions.
+  # For each session, resolve the current git branch from the session's
+  # working directory. This lets the server create work items for
+  # branches it hasn't seen yet.
   SESSIONS="[]"
   RAW_SESSIONS=$(tmux list-sessions -F '#{session_name}:#{session_path}' 2>/dev/null) || true
 
   if [ -n "$RAW_SESSIONS" ]; then
     echo "$RAW_SESSIONS" | while IFS=: read -r session_name session_path; do
+      # Try to resolve the git branch checked out at this session's directory
+      session_branch=$(git -C "$session_path" branch --show-current 2>/dev/null) || true
+
       escaped_name=$(json_escape "$session_name")
       escaped_path=$(json_escape "$session_path")
-      printf '{"name":"%s","path":"%s"}\n' "$escaped_name" "$escaped_path"
+      escaped_branch=$(json_escape "$session_branch")
+      printf '{"name":"%s","path":"%s","branch":"%s"}\n' "$escaped_name" "$escaped_path" "$escaped_branch"
     done > /tmp/gd-agent-sessions-$$ 2>/dev/null
 
     if [ -s /tmp/gd-agent-sessions-$$ ]; then

@@ -53,7 +53,7 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
       type: "tmux",
       socket_path: "/tmp/some-other-socket",
       session_path: "/work/test-repo",
-      sessions: [{ name: "my-session", path: "/work/feature-wt" }]
+      sessions: [{ name: "my-session", path: "/work/feature-wt", branch: "feature" }]
     }, as: :json
 
     assert_response :success
@@ -72,11 +72,26 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
       type: "tmux",
       socket_path: "/tmp/tmux-test",
       session_path: "/some/other/path",
-      sessions: [{ name: "my-session", path: "/work/feature-wt" }]
+      sessions: [{ name: "my-session", path: "/work/feature-wt", branch: "feature" }]
     }, as: :json
 
     assert_response :success
     assert_equal "my-session", branch.reload.tmux_session
+  end
+
+  test "tmux hook creates work item for unknown branch" do
+    post "/h/#{@token}", params: {
+      type: "tmux",
+      session_path: "/work/test-repo",
+      sessions: [{ name: "my-session", path: "/work/new-wt", branch: "123-new-feature" }]
+    }, as: :json
+
+    assert_response :success
+    wib = @project.work_item_branches.find_by(branch_name: "123-new-feature")
+    assert_not_nil wib
+    assert_equal "/work/new-wt", wib.worktree_path
+    assert_equal "my-session", wib.tmux_session
+    assert_equal "New Feature", wib.work_item.title
   end
 
   test "tmux hook clears session when no longer active" do

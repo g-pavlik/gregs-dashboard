@@ -1,9 +1,11 @@
 class SyncAllJob < ApplicationJob
   def perform(project)
-    BranchSyncJob.perform_now(project)
-    GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
+    if pull_mode?
+      BranchSyncJob.perform_now(project)
+      TmuxSyncJob.perform_now(project)
+    end
 
-    TmuxSyncJob.perform_now(project)
+    GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
     WorkItem.refresh_importance_scores!(project.work_items.active)
 
     promote_tmux_items(project)
@@ -13,10 +15,14 @@ class SyncAllJob < ApplicationJob
     schedule_item_syncs(project)
 
     broadcast_refresh(project)
-    schedule_tmux_poll(project)
+    schedule_tmux_poll(project) if pull_mode?
   end
 
   private
+
+  def pull_mode?
+    ENV["GD_SYNC_MODE"] != "push"
+  end
 
   def broadcast_refresh(project)
     Turbo::StreamsChannel.broadcast_refresh_to(project)
@@ -73,19 +79,27 @@ class SyncAllJob < ApplicationJob
   end
 
   def rank_stacks(project)
-    # Build the full ordered list: for each ranked root, insert its descendants
-    # immediately after it, then re-number everything sequentially.
-    ranked_roots = project.work_items.active.ranked.roots.order(:priority_position).to_a
+    ranked_roots = project.work_items.active.ranked.roots.order(:priority_position).includes(:branches).to_a
+
+    # Stable partition: roots with tmux sessions first, then without
+    with_tmux, without_tmux = ranked_roots.partition { |root| subtree_has_tmux?(root) }
+    sorted_roots = with_tmux + without_tmux
+
+    # Build the full ordered list: for each root, insert its descendants
     ordered = []
-    ranked_roots.each do |root|
+    sorted_roots.each do |root|
       ordered.concat(subtree_in_order(root))
     end
 
-    # Also rank any unranked children whose parent is ranked
     ordered.each_with_index do |item, idx|
       next if item.priority_position == idx + 1
       item.update_column(:priority_position, idx + 1)
     end
+  end
+
+  def subtree_has_tmux?(item)
+    return true if item.branches.any? { |b| b.tmux_session.present? }
+    item.children.includes(:branches).any? { |child| subtree_has_tmux?(child) }
   end
 
   def subtree_in_order(item)
