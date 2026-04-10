@@ -254,12 +254,6 @@ Given("tmux sessions are active for {string}") do |title|
   TmuxSyncJob.define_method(:perform) { |_project| }
 end
 
-# --- Stack fold steps ---
-
-When("I click the fold toggle") do
-  find("[data-stack-fold-target='toggle']").click
-end
-
 # --- Pagination steps ---
 
 Then("I should see pagination") do
