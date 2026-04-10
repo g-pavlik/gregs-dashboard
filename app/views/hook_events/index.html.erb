@@ -59,6 +59,48 @@ GIT_DIR=.git /path/to/gd-agent <%= request.protocol %><%= request.host_with_port
     </div>
   </details>
 
+  <details data-testid="github-setup" <%= "open" unless @has_github_events %>>
+    <summary class="cursor-pointer text-sm font-semibold text-text-primary hover:text-text-heading">
+      GitHub Webhooks
+      <% if @has_github_events %><span class="ml-2 text-xs text-state-open font-normal">receiving events</span><% end %>
+    </summary>
+    <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
+      <p class="mb-2">In your GitHub repo, go to <strong>Settings → Webhooks → Add webhook</strong>:</p>
+      <ol class="list-decimal list-inside space-y-2 mb-3">
+        <li>
+          <strong>Payload URL:</strong>
+          <% if @project&.persisted? %>
+            <code class="text-xs bg-surface-header text-white/80 px-1.5 py-0.5 rounded select-all"><%= request.protocol %><%= request.host_with_port %>/webhooks/github/<%= @project.id %></code>
+          <% else %>
+            <span class="text-text-muted">Configure a project first</span>
+          <% end %>
+        </li>
+        <li><strong>Content type:</strong> <code>application/json</code></li>
+        <li>
+          <strong>Secret:</strong>
+          <% if @project&.webhook_secret.present? %>
+            <code class="text-xs bg-surface-header text-white/80 px-1.5 py-0.5 rounded select-all"><%= @project.webhook_secret %></code>
+          <% elsif @project&.persisted? %>
+            <span class="text-text-muted">Generate one in Settings (gear icon) — coming soon</span>
+          <% else %>
+            <span class="text-text-muted">Configure a project first</span>
+          <% end %>
+        </li>
+        <li>
+          <strong>Events:</strong> select <em>Let me select individual events</em>, then check:
+          <ul class="list-disc list-inside ml-4 mt-1 text-xs text-text-muted">
+            <li>Pull requests</li>
+            <li>Issues</li>
+            <li>Check suites</li>
+            <li>Check runs</li>
+            <li>Pull request reviews</li>
+          </ul>
+        </li>
+      </ol>
+      <p class="text-xs text-text-muted">GitHub sends a <code>ping</code> event on save — you'll see it appear above if everything is configured correctly.</p>
+    </div>
+  </details>
+
   <details data-testid="ping-setup">
     <summary class="cursor-pointer text-sm font-semibold text-text-primary hover:text-text-heading">Test Connectivity</summary>
     <div class="mt-2 p-3 rounded bg-surface-primary border border-border-muted text-sm text-text-secondary">
