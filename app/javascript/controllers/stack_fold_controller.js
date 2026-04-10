@@ -10,9 +10,10 @@ export default class extends Controller {
   toggle() {
     this.folded = !this.folded
 
-    // Hide/show all child rows (rows with data-parent-id)
-    this.element.querySelectorAll("tr[data-parent-id]").forEach(row => {
-      row.hidden = this.folded
+    // Hide/show child rows after the first one (first child stays visible)
+    const children = Array.from(this.element.querySelectorAll("tr[data-parent-id]"))
+    children.forEach((row, i) => {
+      if (i > 0) row.hidden = this.folded
     })
 
     // Update toggle indicator
