@@ -24,7 +24,7 @@
       <% end %>
     </table>
 
-    <turbo-frame id="unranked_items">
+    <turbo-frame id="unranked_items" data-turbo-permanent>
       <% if @unranked_stacks.any? %>
         <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="unprioritized-heading">Unprioritized</h2>
       <% end %>
