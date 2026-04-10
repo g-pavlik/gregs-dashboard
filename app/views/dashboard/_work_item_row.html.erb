@@ -16,6 +16,10 @@
           <button data-quick-action data-action="click->sortable#promote" title="Add to priorities" class="cursor-pointer rounded border border-transparent px-1 leading-none text-text-secondary hover:text-text-primary hover:border-border-muted">+</button>
         <% end %>
       </div>
+    <% else %>
+      <% if local_assigns[:show_fold_toggle] %>
+        <button data-action="click->stack-fold#toggle" data-stack-fold-target="toggle" class="text-text-secondary cursor-pointer" title="Fold/unfold stack">▾</button>
+      <% end %>
     <% end %>
   </td>
   <td class="<%= row_py %> pr-4">
@@ -24,7 +28,7 @@
          data-inline-edit-url-value="<%= work_item_path(item) %>"
          data-action="click->inline-edit#edit"
          style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
-      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% if local_assigns[:show_fold_toggle] %><button data-action="click->stack-fold#toggle" data-stack-fold-target="toggle" class="text-text-secondary ml-0.5 cursor-pointer" title="Fold/unfold stack">▾</button> <% end %><% end %><span data-inline-edit-target="display"><%= item.title %></span>
+      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><span data-inline-edit-target="display"><%= item.title %></span>
     </div>
     <% item.branches.each do |branch| %>
       <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
