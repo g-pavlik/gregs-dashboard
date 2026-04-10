@@ -43,4 +43,28 @@ class ProjectTest < ActiveSupport::TestCase
     project = Account.current.projects.new(name: "Test", path: "")
     assert_nil project.main_branch
   end
+
+  test "generate_webhook_secret! creates a 64-char hex secret" do
+    project = create_project(name: "Test", path: "/work/test")
+    assert_nil project.webhook_secret
+
+    project.generate_webhook_secret!
+    assert_equal 64, project.webhook_secret.length
+    assert_match(/\A[0-9a-f]+\z/, project.webhook_secret)
+  end
+
+  test "verify_webhook_signature validates HMAC-SHA256" do
+    project = create_project(name: "Test", path: "/work/test", webhook_secret: "mysecret")
+    body = '{"action":"opened"}'
+    sig = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', 'mysecret', body)}"
+
+    assert project.verify_webhook_signature(body, sig)
+    assert_not project.verify_webhook_signature(body, "sha256=invalid")
+    assert_not project.verify_webhook_signature("tampered", sig)
+  end
+
+  test "verify_webhook_signature returns false when secret blank" do
+    project = create_project(name: "Test", path: "/work/test")
+    assert_not project.verify_webhook_signature("body", "sha256=abc")
+  end
 end

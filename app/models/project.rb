@@ -20,6 +20,16 @@ class Project < ApplicationRecord
     @github_repo ||= detect_github_repo
   end
 
+  def generate_webhook_secret!
+    update!(webhook_secret: SecureRandom.hex(32))
+  end
+
+  def verify_webhook_signature(payload_body, signature_header)
+    return false if webhook_secret.blank? || signature_header.blank?
+    expected = "sha256=#{OpenSSL::HMAC.hexdigest('SHA256', webhook_secret, payload_body)}"
+    Rack::Utils.secure_compare(expected, signature_header)
+  end
+
   private
 
   def detect_main_branch
