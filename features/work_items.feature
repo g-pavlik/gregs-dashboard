@@ -93,6 +93,20 @@ Feature: Work Items
     And the child row should not have sort controls
     And the parent row should have a drag handle
 
+  Scenario: Fold toggle hides excess stack children
+    Given a project exists
+    And a prioritized work item "Stack Root" with branch "stack-root" at position 1
+    And a child work item "Child One" with branch "child-one" under "Stack Root"
+    And a child work item "Child Two" with branch "child-two" under "Child One"
+    When I visit the dashboard
+    Then I should see "Child One"
+    And I should see "Child Two"
+    When I click the fold toggle
+    Then I should not see "Child Two"
+    And I should see "Child One"
+    When I click the fold toggle
+    Then I should see "Child Two"
+
   @stub_github_repo
   Scenario: PR and issue numbers link to GitHub
     Given a project exists
