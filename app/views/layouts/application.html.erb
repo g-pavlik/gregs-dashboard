@@ -26,7 +26,7 @@
   <body class="bg-surface-primary" data-controller="drawer">
     <%= turbo_stream_from "gh_rate_limit" %>
     <header class="fixed top-0 left-0 right-0 h-14 bg-surface-header text-white flex items-center justify-between px-5 z-40">
-      <span class="text-lg font-semibold">Dev Dashboard</span>
+      <%= link_to "Dev Dashboard", root_path, class: "text-lg font-semibold hover:text-white/80" %>
       <span class="ml-3 text-xs px-2 py-0.5 rounded <%= sync_mode == :push ? 'bg-state-open/20 text-state-open' : 'bg-white/10 text-white/50' %>" title="Sync mode: <%= sync_mode %>"><%= sync_mode == :push ? '⬆ push' : '⬇ pull' %></span>
       <%= link_to "Hooks", hook_events_path, class: "ml-2 text-xs text-white/50 hover:text-white/80" %>
       <div class="flex items-center gap-4">
