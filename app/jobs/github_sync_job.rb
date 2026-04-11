@@ -9,6 +9,7 @@ class GithubSyncJob < ApplicationJob
     username = account.resolve_github_username!
     return if username.blank?
 
+    @actions = []
     client = GithubClient.new(repo, token: account.github_token, username: username)
 
     all_prs = sync_prs(project, client)
@@ -17,6 +18,8 @@ class GithubSyncJob < ApplicationJob
     sync_review_threads(project, client)
     sync_issues(project, client)
     discover_issues_from_branches(project, client)
+
+    log_poll_event(account, project)
   end
 
   private
@@ -28,9 +31,9 @@ class GithubSyncJob < ApplicationJob
       wibs = project.work_item_branches.where(branch_name: pr["headRefName"])
 
       if wibs.empty?
-        # No existing branch record — create new work item
         item = project.work_items.create!(title: pr["title"])
         wibs = [item.branches.create!(project: project, branch_name: pr["headRefName"])]
+        @actions << "Created WI##{item.id} [#{pr['title']}] from PR ##{pr['number']}"
       end
 
       wibs.each do |wib|
@@ -42,6 +45,7 @@ class GithubSyncJob < ApplicationJob
         wib.gh_pr_checks_state = checks[:state]
         wib.gh_pr_checks_failed = checks[:failed]
         link_closing_issues(wib.work_item, pr["closingIssuesReferences"])
+        @actions << "Updated PR ##{pr['number']} on #{wib.branch_name}" if wib.changed?
         wib.save!
         wib.work_item.save! if wib.work_item.changed?
       end
@@ -60,6 +64,7 @@ class GithubSyncJob < ApplicationJob
 
         wib.gh_pr_number ||= pr["number"]
         wib.gh_pr_state = pr["state"]&.downcase
+        @actions << "PR ##{pr['number']} merged on #{wib.branch_name}" if wib.changed?
         wib.save!
       end
     end
@@ -94,11 +99,12 @@ class GithubSyncJob < ApplicationJob
         item.title ||= issue["title"]
         item.save!
       else
-        project.work_items.create!(
+        item = project.work_items.create!(
           title: issue["title"],
           gh_issue_number: issue["number"],
           gh_issue_state: issue["state"]&.downcase
         )
+        @actions << "Created WI##{item.id} from issue ##{issue['number']}"
       end
     end
   end
@@ -167,6 +173,25 @@ class GithubSyncJob < ApplicationJob
             end
 
     { state: state, failed: failed.join(", ").presence }
+  end
+
+  def log_poll_event(account, project)
+    @actions << "No changes" if @actions.empty?
+
+    event = HookEvent.create!(
+      account: account,
+      project: project,
+      hook_type: "github_poll",
+      status: "ok",
+      actions: @actions.to_json
+    )
+
+    Turbo::StreamsChannel.broadcast_prepend_to(
+      "hook_events",
+      target: "hook_events",
+      partial: "hook_events/event_row",
+      locals: { event: event }
+    )
   end
 
   def link_closing_issues(item, closing_refs)

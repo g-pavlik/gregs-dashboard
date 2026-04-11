@@ -204,6 +204,39 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     assert_equal 2, find_branch(@project, "feat-b").gh_pr_review_thread_count
   end
 
+  test "logs github_poll event after sync" do
+    stub_client(pr_list_open: [], issue_list_open: [])
+
+    assert_difference "HookEvent.count", 1 do
+      @job.perform(@project)
+    end
+
+    event = HookEvent.last
+    assert_equal "github_poll", event.hook_type
+    assert_equal "ok", event.status
+    assert_equal @project.id, event.project_id
+    assert_includes event.action_list, "No changes"
+  end
+
+  test "logs github_poll with change details" do
+    stub_client(
+      pr_list_open: [{
+        "number" => 99, "title" => "New PR", "state" => "OPEN",
+        "reviewDecision" => nil, "baseRefName" => "main",
+        "headRefName" => "new-branch",
+        "closingIssuesReferences" => [],
+        "statusCheckRollup" => []
+      }],
+      issue_list_open: [],
+      review_threads_batch: {}
+    )
+
+    @job.perform(@project)
+
+    event = HookEvent.last
+    assert event.action_list.any? { |a| a.include?("Created WI") && a.include?("PR #99") }
+  end
+
   private
 
   def stub_github_repo(repo)
