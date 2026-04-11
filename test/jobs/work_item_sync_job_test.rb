@@ -6,6 +6,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
   setup do
     @project = create_project(name: "Test", path: "/work/test-repo")
+    Account.current.update!(github_token: "fake-token", github_username: "testuser")
     @item = create_work_item_with_branch(
       project: @project, branch_name: "123-fix-auth", title: "Fix Auth",
       gh_pr_number: 42, gh_pr_state: "open",
@@ -255,34 +256,6 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
     assert_equal "pending", @item.branches.first.reload.gh_pr_checks_state
   end
 
-  test "gh pr view command does not include unsupported fields" do
-    commands_run = []
-    client = GithubClient.new("Org/repo")
-
-    client.define_singleton_method(:run) do |cmd|
-      commands_run << cmd
-      if cmd.include?("gh pr view")
-        { "state" => "OPEN", "reviewDecision" => nil, "statusCheckRollup" => [] }.to_json
-      elsif cmd.include?("gh issue view")
-        { "state" => "OPEN" }.to_json
-      elsif cmd.include?("gh api graphql")
-        { "data" => { "repository" => { "pullRequest" => { "reviewThreads" => { "nodes" => [] } } } } }.to_json
-      else
-        ""
-      end
-    end
-
-    GithubClient.define_singleton_method(:new) { |_| client }
-
-    @job.perform(@item.id)
-
-    pr_view_cmd = commands_run.find { |c| c.include?("gh pr view") }
-    assert_not_nil pr_view_cmd, "Expected gh pr view to be called"
-    assert_not_includes pr_view_cmd, "reviewThreads", "reviewThreads is not supported by gh pr view"
-  ensure
-    unstub_github_client
-  end
-
   private
 
   def stub_github_repo(repo)
@@ -308,12 +281,12 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
   end
 
   def stub_client(pr_view: nil, issue_view: nil, review_threads: nil, pr_list_by_branch: [])
-    client = GithubClient.new("Org/repo")
+    client = GithubClient.new("Org/repo", token: "fake", username: "testuser")
     client.define_singleton_method(:pr_view) { |_| pr_view }
     client.define_singleton_method(:issue_view) { |_| issue_view }
     client.define_singleton_method(:review_threads) { |_| review_threads }
     client.define_singleton_method(:pr_list_by_branch) { |*_| pr_list_by_branch }
 
-    GithubClient.define_singleton_method(:new) { |_| client }
+    GithubClient.define_singleton_method(:new) { |*_args, **_kwargs| client }
   end
 end

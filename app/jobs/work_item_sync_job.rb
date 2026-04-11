@@ -6,7 +6,10 @@ class WorkItemSyncJob < ApplicationJob
     repo = item.project.github_repo
     return if repo.blank?
 
-    client = GithubClient.new(repo)
+    account = item.project.account
+    return if account.github_token.blank?
+
+    client = GithubClient.new(repo, token: account.github_token, username: account.github_username)
 
     any_branch_changed = false
     item.branches.each do |branch|

@@ -3,7 +3,13 @@ class GithubSyncJob < ApplicationJob
     repo = project.github_repo
     return if repo.blank?
 
-    client = GithubClient.new(repo)
+    account = project.account
+    return if account.github_token.blank?
+
+    username = account.resolve_github_username!
+    return if username.blank?
+
+    client = GithubClient.new(repo, token: account.github_token, username: username)
 
     all_prs = sync_prs(project, client)
     all_prs += sync_merged_prs(project, client)

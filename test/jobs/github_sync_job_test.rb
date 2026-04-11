@@ -5,6 +5,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
   setup do
     @project = create_project(name: "Test", path: "/work/test-repo")
+    Account.current.update!(github_token: "fake-token", github_username: "testuser")
     @job = GithubSyncJob.new
     stub_github_repo("Org/repo")
   end
@@ -216,7 +217,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
   def stub_client(pr_list_open: [], pr_list_merged: [], issue_list_open: [],
                   review_threads_batch: {}, pr_list_by_branch: [], issue_view: nil)
-    client = GithubClient.new("Org/repo")
+    client = GithubClient.new("Org/repo", token: "fake", username: "testuser")
     client.define_singleton_method(:pr_list_open) { pr_list_open }
     client.define_singleton_method(:pr_list_merged) { |**_| pr_list_merged }
     client.define_singleton_method(:issue_list_open) { issue_list_open }
@@ -224,6 +225,6 @@ class GithubSyncJobTest < ActiveSupport::TestCase
     client.define_singleton_method(:pr_list_by_branch) { |*_| pr_list_by_branch }
     client.define_singleton_method(:issue_view) { |_| issue_view }
 
-    GithubClient.define_singleton_method(:new) { |_| client }
+    GithubClient.define_singleton_method(:new) { |*_args, **_kwargs| client }
   end
 end

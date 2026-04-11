@@ -10,9 +10,11 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_10_192114) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_11_090606) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
+    t.string "github_token"
+    t.string "github_username"
     t.datetime "updated_at", null: false
   end
 
