@@ -1,3 +1,5 @@
+require "net/http"
+
 class GithubClient
   BULK_TTL = 2.minutes
   ITEM_TTL = 3.minutes
