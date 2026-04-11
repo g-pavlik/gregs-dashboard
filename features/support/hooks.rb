@@ -1,10 +1,15 @@
 Before do
   @original_sync_all_perform = SyncAllJob.instance_method(:perform)
   SyncAllJob.define_method(:perform) { |_project| }
+
+  # Stub GitHub username resolution to avoid real HTTP calls
+  @original_resolve_username = Account.instance_method(:resolve_github_username!)
+  Account.define_method(:resolve_github_username!) { github_username }
 end
 
 After do
   SyncAllJob.define_method(:perform, @original_sync_all_perform) if @original_sync_all_perform
+  Account.define_method(:resolve_github_username!, @original_resolve_username) if @original_resolve_username
 end
 
 Before("@tmux_sessions") do

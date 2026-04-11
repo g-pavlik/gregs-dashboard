@@ -1,0 +1,26 @@
+<div id="github-token-section">
+  <h3 class="text-base font-semibold text-text-primary mb-3">GitHub Token</h3>
+
+  <%= form_with url: github_token_path, method: :patch, class: "space-y-3" do |f| %>
+    <div>
+      <label for="github_token" class="block text-xs text-text-secondary mb-1">Personal Access Token</label>
+      <input type="password"
+             name="github_token"
+             id="github_token"
+             value="<%= account.github_token.present? ? '••••••••' : '' %>"
+             placeholder="ghp_... or paste from 'gh auth token'"
+             class="w-full rounded border border-border-muted px-2 py-1 text-sm text-text-primary bg-surface-primary"
+             data-testid="github-token-input"
+             onfocus="if(this.value==='••••••••') this.value=''">
+    </div>
+
+    <div class="flex items-center justify-between">
+      <%= f.submit "Save Token", class: "rounded bg-surface-header text-white text-sm px-3 py-1 hover:bg-surface-header/80 cursor-pointer" %>
+      <% if account.github_username.present? %>
+        <span class="text-xs text-text-secondary" data-testid="github-username">Connected as <strong><%= account.github_username %></strong></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <p class="mt-2 text-xs text-text-muted">Needs <code>repo</code> scope (classic) or Read-only Pull requests, Issues, Checks (fine-grained). See <a href="/hook_events" class="underline">Hooks</a> for details.</p>
+</div>
