@@ -6,7 +6,7 @@ class WorkItemSyncJobTest < ActiveSupport::TestCase
 
   setup do
     @project = create_project(name: "Test", path: "/work/test-repo")
-    Account.current.update!(github_token: "fake-token", github_username: "testuser")
+    @project.account.update!(github_token: "fake-token", github_username: "testuser")
     @item = create_work_item_with_branch(
       project: @project, branch_name: "123-fix-auth", title: "Fix Auth",
       gh_pr_number: 42, gh_pr_state: "open",

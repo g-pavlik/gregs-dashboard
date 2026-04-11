@@ -5,7 +5,7 @@ class GithubSyncJobTest < ActiveSupport::TestCase
 
   setup do
     @project = create_project(name: "Test", path: "/work/test-repo")
-    Account.current.update!(github_token: "fake-token", github_username: "testuser")
+    @project.account.update!(github_token: "fake-token", github_username: "testuser")
     @job = GithubSyncJob.new
     stub_github_repo("Org/repo")
   end
