@@ -27,6 +27,7 @@
             pkgs.zlib
             pkgs.nodejs
             pkgs.tailwindcss_4
+            pkgs.flyctl
             pkgs-pw.playwright-driver
           ];
 
