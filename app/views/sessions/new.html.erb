@@ -1,0 +1,17 @@
+<div class="flex items-center justify-center min-h-screen bg-surface-primary">
+  <div class="text-center">
+    <h1 class="text-2xl font-semibold text-text-primary mb-2">Dev Dashboard</h1>
+    <p class="text-text-secondary mb-6">Sign in to manage your work items</p>
+
+    <% if flash[:alert] %>
+      <div class="mb-4 p-3 rounded border border-state-closed text-state-closed text-sm">
+        <%= flash[:alert] %>
+      </div>
+    <% end %>
+
+    <%= button_to "/auth/github", method: :post, class: "inline-flex items-center gap-2 rounded bg-surface-header text-white px-4 py-2 hover:bg-surface-header/80 cursor-pointer" do %>
+      <%= render "shared/icon_octocat" %>
+      <span>Sign in with GitHub</span>
+    <% end %>
+  </div>
+</div>

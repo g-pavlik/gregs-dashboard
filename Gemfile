@@ -19,6 +19,8 @@ gem "tailwindcss-rails"
 gem "view_component"
 gem "stimulus_reflex", "~> 3.5"
 gem "ancestry"
+gem "omniauth-github", "~> 2.0"
+gem "omniauth-rails_csrf_protection"
 
 # Use Active Model has_secure_password [https://guides.rubyonrails.org/active_model_basics.html#securepassword]
 # gem "bcrypt", "~> 3.1.7"

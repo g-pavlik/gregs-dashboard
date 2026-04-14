@@ -2,6 +2,8 @@ ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
 
+OmniAuth.config.test_mode = true
+
 module ActiveSupport
   class TestCase
     # Run tests in parallel with specified workers
@@ -16,6 +18,17 @@ module TestAccountHelper
   def create_project(**attrs)
     account = Account.current
     account.projects.create!(**attrs)
+  end
+
+  # For integration tests — set session to log in
+  def login_as(account)
+    post "/auth/github/callback", env: {
+      "omniauth.auth" => OmniAuth::AuthHash.new(
+        uid: account.github_uid || "test-uid",
+        info: { nickname: account.github_username || "testuser", image: nil },
+        credentials: { token: "fake" }
+      )
+    }
   end
 end
 
