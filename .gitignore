@@ -40,3 +40,7 @@
 # Nix
 /.gems/
 /result
+
+# Ignore key files for decrypting credentials and more.
+/config/credentials/*.key
+

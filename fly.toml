@@ -1,5 +1,5 @@
-app = "gregs-dashboard"
-primary_region = "iad"
+app = "dev-dashboard"
+primary_region = "ams"
 
 [build]
 
