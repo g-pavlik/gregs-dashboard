@@ -3,15 +3,19 @@ primary_region = "ams"
 
 [build]
 
+[processes]
+  app = "./bin/rails server -p 3000 -b 0.0.0.0"
+
 [env]
   RAILS_LOG_LEVEL = "info"
 
 [http_service]
-  internal_port = 80
+  internal_port = 3000
   force_https = true
   auto_stop_machines = "suspend"
   auto_start_machines = true
   min_machines_running = 1
+  processes = ["app"]
 
   [[http_service.checks]]
     grace_period = "10s"
