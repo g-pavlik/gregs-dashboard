@@ -4,7 +4,7 @@ class WorkItemTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = Project.create!(name: "Test", path: "/work/gregs-project-dashboard")
+    @project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
   end
 
   test "belongs to project" do

@@ -1,10 +1,5 @@
 class SyncAllJob < ApplicationJob
   def perform(project)
-    if pull_mode?
-      BranchSyncJob.perform_now(project)
-      TmuxSyncJob.perform_now(project)
-    end
-
     GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
     WorkItem.refresh_importance_scores!(project.work_items.active)
 
@@ -15,15 +10,10 @@ class SyncAllJob < ApplicationJob
     schedule_item_syncs(project)
 
     broadcast_refresh(project)
-    schedule_tmux_poll(project) if pull_mode?
     schedule_prune_hook_events
   end
 
   private
-
-  def pull_mode?
-    ENV["GD_SYNC_MODE"] != "push"
-  end
 
   def broadcast_refresh(project)
     Turbo::StreamsChannel.broadcast_refresh_to(project)
@@ -70,13 +60,6 @@ class SyncAllJob < ApplicationJob
     project.work_items.active.unranked.where(id: tmux_item_ids).each do |item|
       WorkItemSyncJob.set(wait: 5.minutes).perform_later(item.id)
     end
-  end
-
-  def schedule_tmux_poll(project)
-    cache_key = "tmux_poll_running:#{project.id}"
-    return if Rails.cache.read(cache_key)
-    Rails.cache.write(cache_key, true, expires_in: 1.minute)
-    TmuxPollJob.set(wait: TmuxPollJob::POLL_INTERVAL).perform_later(project)
   end
 
   def rank_stacks(project)

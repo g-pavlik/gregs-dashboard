@@ -8,20 +8,13 @@ class SyncAllJobTest < ActiveSupport::TestCase
     @project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
     @job = SyncAllJob.new
 
-    # Save originals and stub sub-jobs to no-op
-    @original_branch_perform = BranchSyncJob.instance_method(:perform)
+    # Stub GithubSyncJob to no-op
     @original_github_perform = GithubSyncJob.instance_method(:perform)
-    @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
-    BranchSyncJob.define_method(:perform) { |_project| }
     GithubSyncJob.define_method(:perform) { |_project| }
-    TmuxSyncJob.define_method(:perform) { |_project| }
   end
 
   teardown do
-    # Restore original methods
-    BranchSyncJob.define_method(:perform, @original_branch_perform)
     GithubSyncJob.define_method(:perform, @original_github_perform)
-    TmuxSyncJob.define_method(:perform, @original_tmux_perform)
   end
 
   test "link_stacks sets parent when gh_pr_base_branch matches another item's branch" do
