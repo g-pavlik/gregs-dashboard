@@ -6,7 +6,9 @@ class ProcessHookJob < ApplicationJob
     case hook_type
     when "tmux" then handle_tmux(account, payload)
     when "git"  then handle_git(account, payload)
-    when "ping" then @actions << "Pong"
+    when "ping"
+      @actions << "Pong"
+      log_event(account: account, hook_type: "ping", payload: payload, ip: payload["_ip"], status: "ok")
     end
   rescue => e
     log_event(account: account, hook_type: hook_type, payload: payload, ip: ip, status: "error", actions: [e.message])

@@ -138,8 +138,13 @@ class ProcessHookJobTest < ActiveSupport::TestCase
   # ─── Ping ──────────────────────────────────────────────────────────
 
   test "ping logs event" do
-    assert_difference "HookEvent.count", 0 do
+    assert_difference "HookEvent.count", 1 do
       @job.perform(@account.id, "ping", { "_ip" => "127.0.0.1" }, "127.0.0.1")
     end
+
+    event = HookEvent.last
+    assert_equal "ping", event.hook_type
+    assert_equal "ok", event.status
+    assert_includes event.action_list, "Pong"
   end
 end
