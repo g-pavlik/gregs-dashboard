@@ -22,44 +22,27 @@ module DashboardHelper
   end
 
   def work_item_done?(item)
-    pr_state = item.display_pr_state
-    return true if pr_state.in?(%w[merged closed])
-    return true if item.gh_issue_state == "closed" && pr_state.blank?
-    false
-  end
-
-  def work_item_status_key(item)
-    pr_state = item.display_pr_state
-    if pr_state == "merged" then "merged"
-    elsif pr_state == "closed" then "closed"
-    elsif item.gh_issue_state == "closed" && pr_state.blank? then "closed"
-    elsif pr_state == "open" then "pr_open"
-    elsif item.gh_issue_state == "open" then "new"
-    elsif item.branches.any? then "branch"
-    else "bare"
-    end
+    item.status_key.in?(%w[merged closed])
   end
 
   def work_item_status(item)
-    pr_state = item.display_pr_state
-    if pr_state == "merged"
+    key = item.status_key
+    case key
+    when "merged"
       tag.span(class: "inline-flex items-center gap-1 text-state-merged") do
-        pr_merged_icon + tag.span("Merged")
+        pr_merged_icon + tag.span(item.status_label)
       end
-    elsif pr_state == "closed"
+    when "closed"
+      icon = item.display_pr_state == "closed" ? pr_closed_icon : issue_closed_icon
       tag.span(class: "inline-flex items-center gap-1 text-state-closed") do
-        pr_closed_icon + tag.span("Closed")
+        icon + tag.span(item.status_label)
       end
-    elsif item.gh_issue_state == "closed" && pr_state.blank?
-      tag.span(class: "inline-flex items-center gap-1 text-state-closed") do
-        issue_closed_icon + tag.span("Closed")
-      end
-    elsif pr_state == "open"
-      tag.span("PR Open", class: "text-state-open")
-    elsif item.gh_issue_state == "open"
-      tag.span("In Progress", class: "text-state-progress")
-    elsif item.branches.any?
-      tag.span("Branch", class: "text-state-neutral")
+    when "pr_open"
+      tag.span(item.status_label, class: "text-state-open")
+    when "new"
+      tag.span(item.status_label, class: "text-state-progress")
+    when "branch"
+      tag.span(item.status_label, class: "text-state-neutral")
     else
       tag.span("—", class: "text-text-muted")
     end

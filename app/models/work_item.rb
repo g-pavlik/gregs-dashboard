@@ -15,7 +15,7 @@ class WorkItem < ApplicationRecord
   scope :unranked, -> { where(priority_position: nil) }
   scope :by_importance, -> { order(importance_score: :desc, created_at: :desc) }
 
-  # Status scopes — mirror work_item_status_key logic via SQL
+  # Status scopes — mirror status_key logic via SQL
   scope :status_pr_open, -> { where(has_pr("open")) }
   scope :status_merged,  -> { where(has_pr("merged")).where.not(has_pr("open")) }
   scope :status_closed,  -> {
@@ -53,6 +53,22 @@ class WorkItem < ApplicationRecord
   def sync_interval
     return 5.minutes if priority_position.nil?
     ((priority_position - 1) * 4 + 1).minutes
+  end
+
+  def status_key
+    pr = display_pr_state
+    if pr == "merged" then "merged"
+    elsif pr == "closed" then "closed"
+    elsif gh_issue_state == "closed" && pr.blank? then "closed"
+    elsif pr == "open" then "pr_open"
+    elsif gh_issue_state == "open" then "new"
+    elsif branches.any? then "branch"
+    else "bare"
+    end
+  end
+
+  def status_label
+    STATUS_LABELS[status_key]
   end
 
   def display_pr_state

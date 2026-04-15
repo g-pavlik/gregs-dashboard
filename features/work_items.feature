@@ -150,11 +150,11 @@ Feature: Work Items
     When I visit the dashboard
     Then I should see status "PR Open" for "In Review"
 
-  Scenario: Status shows "In Progress" for open issue without PR
+  Scenario: Status shows "New" for open issue without PR
     Given a project exists
     And an unprioritized work item "Active Issue" with issue state "open"
     When I visit the dashboard
-    Then I should see status "In Progress" for "Active Issue"
+    Then I should see status "New" for "Active Issue"
 
   Scenario: Status shows "Branch" for branch-only item
     Given a project exists
