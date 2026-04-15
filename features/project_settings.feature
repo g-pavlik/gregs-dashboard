@@ -8,7 +8,7 @@ Feature: Project Settings
     And I fill in "Repository Path" with "/work/gregs-project-dashboard"
     And I fill in "Tmux Socket Path" with "/tmp/nix-flake-tmux/default"
     And I click "Save Settings"
-    Then I should see "Work items will appear here"
+    Then I should see "Dev Dashboard"
     And the project should have name "My Dashboard"
     And the project should have path "/work/gregs-project-dashboard"
     And the project should have tmux socket path "/tmp/nix-flake-tmux/default"

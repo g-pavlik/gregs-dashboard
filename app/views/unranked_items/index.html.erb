@@ -1,0 +1,53 @@
+<%= turbo_frame_tag "unranked_items" do %>
+  <% if @stacks.any? || @hidden_statuses.any? %>
+    <div data-controller="filter" data-filter-url-value="<%= unranked_items_path %>">
+      <div class="mt-6 flex items-center gap-4">
+        <h2 class="text-lg font-semibold text-text-heading" data-testid="unprioritized-heading">Unprioritized</h2>
+        <% if @available_statuses.any? %>
+          <div class="flex items-center gap-3 text-xs text-text-secondary">
+            <% @available_statuses.each do |status| %>
+              <label class="inline-flex items-center gap-1 cursor-pointer">
+                <input type="checkbox" value="<%= status %>"
+                       <%= "checked" unless @hidden_statuses.include?(status) %>
+                       data-action="filter#toggle"
+                       class="accent-interactive-primary">
+                <%= WorkItem::STATUS_LABELS[status] %>
+              </label>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+      <table class="mt-2 w-full text-sm" data-testid="unprioritized-table">
+        <thead>
+          <tr class="border-b border-border-subtle text-left text-text-heading">
+            <th class="w-8 py-2 pr-2"></th>
+            <th class="py-2 pr-4">Title</th>
+            <th class="py-2 pr-4 text-center">Tmux</th>
+            <th class="py-2 pr-4">PR</th>
+            <th class="py-2 pr-4">Issue</th>
+            <th class="py-2 pr-4">Status</th>
+          </tr>
+        </thead>
+        <% @stacks.each do |stack| %>
+          <% max_visible = 3 %>
+          <% hidden_count = [stack.size - max_visible, 0].max %>
+          <tbody data-testid="unprioritized-list">
+            <% stack.first(max_visible).each do |entry| %>
+              <%= render "dashboard/work_item_row", item: entry[:item], github_repo: @github_repo, section: :unprioritized, depth: entry[:depth] %>
+            <% end %>
+            <% if hidden_count > 0 %>
+              <tr class="border-b border-border-muted text-xs">
+                <td></td>
+                <td class="py-1 pr-4 text-text-muted" style="padding-left: 1.5rem">+<%= hidden_count %> more</td>
+                <td colspan="4"></td>
+              </tr>
+            <% end %>
+          </tbody>
+        <% end %>
+      </table>
+      <% if @total_pages > 1 %>
+        <%= render "dashboard/pagination", page: @page, total_pages: @total_pages, hidden_statuses: @hidden_statuses %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

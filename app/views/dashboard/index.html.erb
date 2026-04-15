@@ -1,9 +1,7 @@
 <%= turbo_stream_from @project if @project.persisted? %>
-<% if @ranked_stacks.any? || @unranked_stacks.any? %>
+<% if @ranked_stacks.any? %>
   <div data-controller="sortable">
-    <% if @ranked_stacks.any? %>
-      <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="prioritized-heading">Prioritized</h2>
-    <% end %>
+    <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="prioritized-heading">Prioritized</h2>
     <table class="mt-2 w-full text-sm" data-testid="work-items-table">
       <thead class="sticky top-14 z-10 bg-surface-primary">
         <tr class="border-b border-border-subtle text-left text-text-heading">
@@ -33,43 +31,12 @@
       <% end %>
     </table>
 
-    <turbo-frame id="unranked_items" data-turbo-permanent>
-      <% if @unranked_stacks.any? %>
-        <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="unprioritized-heading">Unprioritized</h2>
-      <% end %>
-      <table class="mt-2 w-full text-sm" data-testid="unprioritized-table">
-        <thead class="<%= @unranked_stacks.any? ? '' : 'hidden' %>">
-          <tr class="border-b border-border-subtle text-left text-text-heading">
-            <th class="w-8 py-2 pr-2"></th>
-            <th class="py-2 pr-4">Title</th>
-            <th class="py-2 pr-4 text-center">Tmux</th>
-            <th class="py-2 pr-4">PR</th>
-            <th class="py-2 pr-4">Issue</th>
-            <th class="py-2 pr-4">Status</th>
-          </tr>
-        </thead>
-        <% @unranked_stacks.each do |stack| %>
-          <% max_visible = 3 %>
-          <% hidden_count = [stack.size - max_visible, 0].max %>
-          <tbody data-testid="unprioritized-list">
-            <% stack.first(max_visible).each do |entry| %>
-              <%= render "work_item_row", item: entry[:item], github_repo: @github_repo, section: :unprioritized, depth: entry[:depth] %>
-            <% end %>
-            <% if hidden_count > 0 %>
-              <tr class="border-b border-border-muted text-xs">
-                <td></td>
-                <td class="py-1 pr-4 text-text-muted" style="padding-left: 1.5rem">+<%= hidden_count %> more</td>
-                <td colspan="4"></td>
-              </tr>
-            <% end %>
-          </tbody>
-        <% end %>
-      </table>
-      <% if @unranked_total_pages > 1 %>
-        <%= render "pagination", page: @unranked_page, total_pages: @unranked_total_pages %>
-      <% end %>
-    </turbo-frame>
+    <%= turbo_frame_tag "unranked_items", src: unranked_items_path, loading: :lazy, data: { turbo_permanent: true } do %>
+      <p class="mt-6 text-sm text-text-muted">Loading…</p>
+    <% end %>
   </div>
 <% else %>
-  <p class="mt-4 text-text-muted">Work items will appear here</p>
+  <%= turbo_frame_tag "unranked_items", src: unranked_items_path, loading: :lazy, data: { turbo_permanent: true } do %>
+    <p class="mt-6 text-sm text-text-muted">Loading…</p>
+  <% end %>
 <% end %>

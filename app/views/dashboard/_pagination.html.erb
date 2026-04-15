@@ -5,10 +5,11 @@
   window.merge([total_pages - 1, total_pages].select(&:positive?))
   window.merge(((page - 2)..(page + 2)).select { |p| p >= 1 && p <= total_pages })
   pages = window.sort
+  filter_params = local_assigns[:hidden_statuses]&.any? ? { hide: hidden_statuses.join(",") } : {}
 %>
 <nav class="flex items-center justify-center gap-2 mt-4 text-sm" data-testid="pagination">
   <% if page > 1 %>
-    <%= link_to "←", root_path(unranked_page: page - 1), data: { turbo_frame: "unranked_items" }, class: "px-2 py-1 text-text-secondary hover:text-text-primary" %>
+    <%= link_to "←", unranked_items_path(page: page - 1, **filter_params), data: { turbo_frame: "unranked_items" }, class: "px-2 py-1 text-text-secondary hover:text-text-primary" %>
   <% else %>
     <span class="px-2 py-1 text-text-muted">←</span>
   <% end %>
@@ -20,12 +21,12 @@
     <% if p == page %>
       <span class="px-2 py-1 font-semibold text-text-primary"><%= p %></span>
     <% else %>
-      <%= link_to p, root_path(unranked_page: p), data: { turbo_frame: "unranked_items" }, class: "px-2 py-1 text-text-secondary hover:text-text-primary" %>
+      <%= link_to p, unranked_items_path(page: p, **filter_params), data: { turbo_frame: "unranked_items" }, class: "px-2 py-1 text-text-secondary hover:text-text-primary" %>
     <% end %>
   <% end %>
 
   <% if page < total_pages %>
-    <%= link_to "→", root_path(unranked_page: page + 1), data: { turbo_frame: "unranked_items" }, class: "px-2 py-1 text-text-secondary hover:text-text-primary" %>
+    <%= link_to "→", unranked_items_path(page: page + 1, **filter_params), data: { turbo_frame: "unranked_items" }, class: "px-2 py-1 text-text-secondary hover:text-text-primary" %>
   <% else %>
     <span class="px-2 py-1 text-text-muted">→</span>
   <% end %>

@@ -28,6 +28,18 @@ module DashboardHelper
     false
   end
 
+  def work_item_status_key(item)
+    pr_state = item.display_pr_state
+    if pr_state == "merged" then "merged"
+    elsif pr_state == "closed" then "closed"
+    elsif item.gh_issue_state == "closed" && pr_state.blank? then "closed"
+    elsif pr_state == "open" then "pr_open"
+    elsif item.gh_issue_state == "open" then "in_progress"
+    elsif item.branches.any? then "branch"
+    else "none"
+    end
+  end
+
   def work_item_status(item)
     pr_state = item.display_pr_state
     if pr_state == "merged"

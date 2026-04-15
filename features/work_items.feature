@@ -225,7 +225,6 @@ Feature: Work Items
     When I click next page
     Then the prioritized list should have 1 work item
 
-  Scenario: Shows placeholder when no work items
+  Scenario: Shows empty state when no work items
     When I visit the dashboard
-    Then I should see "Work items will appear here"
-    And I should not see a work items table
+    Then I should not see a work items table
