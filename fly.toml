@@ -8,6 +8,7 @@ primary_region = "ams"
 
 [env]
   RAILS_LOG_LEVEL = "info"
+  SOLID_QUEUE_IN_PUMA = "1"
 
 [http_service]
   internal_port = 3000
@@ -26,7 +27,7 @@ primary_region = "ams"
 
 [[vm]]
   size = "shared-cpu-1x"
-  memory = "512mb"
+  memory = "1gb"
 
 [mounts]
   source = "data"
