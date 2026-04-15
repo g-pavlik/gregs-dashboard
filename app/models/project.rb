@@ -11,13 +11,11 @@ class Project < ApplicationRecord
   end
 
   def main_branch
-    return nil if path.blank?
-    @main_branch ||= detect_main_branch
+    self[:main_branch].presence || (path.present? ? detect_main_branch : nil)
   end
 
   def github_repo
-    return nil if path.blank?
-    @github_repo ||= detect_github_repo
+    self[:github_repo].presence || (path.present? ? detect_github_repo : nil)
   end
 
   def generate_webhook_secret!
@@ -32,6 +30,8 @@ class Project < ApplicationRecord
 
   private
 
+  # DEPRECATED: Remove when local dev instance is retired (SaaS-only).
+  # Use the persisted main_branch column instead.
   def detect_main_branch
     dir = File.expand_path(path)
     return nil unless File.directory?(File.join(dir, ".git"))
@@ -55,6 +55,8 @@ class Project < ApplicationRecord
     nil
   end
 
+  # DEPRECATED: Remove when local dev instance is retired (SaaS-only).
+  # Use the persisted github_repo column instead.
   def detect_github_repo
     dir = File.expand_path(path)
     return nil unless File.directory?(File.join(dir, ".git"))

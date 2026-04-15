@@ -69,6 +69,36 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     assert_equal 1, item.reload.priority_position
   end
 
+  test "tmux: skips sessions from foreign repos" do
+    @project.update!(github_repo: "Org/main-repo")
+
+    @job.perform(@account.id, "tmux", {
+      "session_path" => "/work/test-repo",
+      "sessions" => [
+        { "name" => "s1", "path" => "/work/wt", "branch" => "my-feat", "remote" => "git@github.com:Org/main-repo.git" },
+        { "name" => "s2", "path" => "/other", "branch" => "other-feat", "remote" => "git@github.com:Org/other-repo.git" }
+      ],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
+
+    assert @project.work_item_branches.exists?(branch_name: "my-feat")
+    assert_not @project.work_item_branches.exists?(branch_name: "other-feat")
+  end
+
+  test "tmux: processes sessions without remote (backwards compat)" do
+    @project.update!(github_repo: "Org/main-repo")
+
+    @job.perform(@account.id, "tmux", {
+      "session_path" => "/work/test-repo",
+      "sessions" => [
+        { "name" => "s1", "path" => "/work/wt", "branch" => "no-remote-feat" }
+      ],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
+
+    assert @project.work_item_branches.exists?(branch_name: "no-remote-feat")
+  end
+
   test "tmux: logs event on success" do
     assert_difference "HookEvent.count", 1 do
       @job.perform(@account.id, "tmux", {

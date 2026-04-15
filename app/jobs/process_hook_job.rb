@@ -33,6 +33,7 @@ class ProcessHookJob < ApplicationJob
     sessions.each do |session|
       branch_name = session["branch"]
       next if branch_name.blank? || branch_name == main
+      next if foreign_repo?(session["remote"], project.github_repo)
 
       worktree_path = session["path"]
       session_name = session["name"]
@@ -126,6 +127,18 @@ class ProcessHookJob < ApplicationJob
       max_position += 1
       item.update!(priority_position: max_position)
       @actions << "Promoted #{item.title} to position #{max_position}"
+    end
+  end
+
+  def foreign_repo?(remote_url, project_repo)
+    return false if remote_url.blank? || project_repo.blank?
+    session_repo = extract_github_repo(remote_url)
+    session_repo.present? && session_repo != project_repo
+  end
+
+  def extract_github_repo(url)
+    case url
+    when %r{github\.com[:/](.+?)(?:\.git)?$} then $1
     end
   end
 
