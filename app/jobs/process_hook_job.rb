@@ -63,6 +63,7 @@ class ProcessHookJob < ApplicationJob
       @actions << "Cleared tmux session from #{cleared_names.join(', ')}"
     end
 
+    promote_tmux_items(project)
     WorkItem.refresh_importance_scores!(project.work_items.active)
     Turbo::StreamsChannel.broadcast_refresh_to(project)
 
@@ -115,6 +116,19 @@ class ProcessHookJob < ApplicationJob
     log_event(account: account, project: project, hook_type: "git", payload: payload, ip: payload["_ip"], status: "ok")
   end
 
+  def promote_tmux_items(project)
+    tmux_item_ids = project.work_item_branches.where.not(tmux_session: nil).select(:work_item_id)
+    items_to_promote = project.work_items.active.unranked.where(id: tmux_item_ids)
+    return if items_to_promote.empty?
+
+    max_position = project.work_items.active.ranked.maximum(:priority_position) || 0
+    items_to_promote.find_each do |item|
+      max_position += 1
+      item.update!(priority_position: max_position)
+      @actions << "Promoted #{item.title} to position #{max_position}"
+    end
+  end
+
   def log_event(account:, hook_type:, payload:, ip:, status:, project: nil, actions: @actions)
     event = HookEvent.create!(
       account: account,
@@ -126,11 +140,6 @@ class ProcessHookJob < ApplicationJob
       raw_payload: payload.to_json.truncate(2000)
     )
 
-    Turbo::StreamsChannel.broadcast_prepend_to(
-      "hook_events",
-      target: "hook_events",
-      partial: "hook_events/event_row",
-      locals: { event: event }
-    )
+    Turbo::StreamsChannel.broadcast_refresh_to("hook_events")
   end
 end

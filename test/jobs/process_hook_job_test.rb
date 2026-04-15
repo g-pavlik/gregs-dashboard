@@ -55,6 +55,20 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     assert_nil branch.reload.tmux_session
   end
 
+  test "tmux: promotes unranked items with tmux sessions to ranked list" do
+    item = @project.work_items.create!(title: "Unranked")
+    item.branches.create!(project: @project, branch_name: "unranked-feat", worktree_path: "/work/wt")
+    assert_nil item.priority_position
+
+    @job.perform(@account.id, "tmux", {
+      "session_path" => "/work/test-repo",
+      "sessions" => [{ "name" => "sess", "path" => "/work/wt", "branch" => "unranked-feat" }],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
+
+    assert_equal 1, item.reload.priority_position
+  end
+
   test "tmux: logs event on success" do
     assert_difference "HookEvent.count", 1 do
       @job.perform(@account.id, "tmux", {
