@@ -6,9 +6,9 @@ class WorkItem < ApplicationRecord
 
   validates :project, presence: true
 
-  STATUSES = %w[merged closed pr_open in_progress branch none].freeze
+  STATUSES = %w[merged closed pr_open new branch bare].freeze
   STATUS_LABELS = { "merged" => "Merged", "closed" => "Closed", "pr_open" => "PR Open",
-                    "in_progress" => "In Progress", "branch" => "Branch", "none" => "New" }.freeze
+                    "new" => "New", "branch" => "Branch", "bare" => "Bare" }.freeze
 
   scope :active, -> { where(archived: false) }
   scope :ranked, -> { where.not(priority_position: nil).order(:priority_position) }
@@ -23,12 +23,12 @@ class WorkItem < ApplicationRecord
     issue_closed = where(gh_issue_state: "closed").where.not(has_any_pr)
     pr_closed.or(issue_closed)
   }
-  scope :status_in_progress, -> { where(gh_issue_state: "open").where.not(has_any_pr) }
+  scope :status_new, -> { where(gh_issue_state: "open").where.not(has_any_pr) }
   scope :status_branch, -> {
     has_branch = WorkItemBranch.where("work_item_branches.work_item_id = work_items.id").arel.exists
     where(has_branch).where.not(has_any_pr).where(gh_issue_number: nil)
   }
-  scope :status_none, -> {
+  scope :status_bare, -> {
     has_branch = WorkItemBranch.where("work_item_branches.work_item_id = work_items.id").arel.exists
     where.not(has_branch)
   }

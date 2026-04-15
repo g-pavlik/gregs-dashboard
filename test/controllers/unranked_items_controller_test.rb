@@ -46,7 +46,7 @@ class UnrankedItemsControllerTest < ActionDispatch::IntegrationTest
 
     get unranked_items_url, headers: { "Turbo-Frame" => "unranked_items" }
     assert_select "input[type=checkbox][value=merged]"
-    assert_select "input[type=checkbox][value=none]"
+    assert_select "input[type=checkbox][value=bare]"
     assert_select "input[type=checkbox][value=pr_open]", false
   end
 
@@ -57,7 +57,7 @@ class UnrankedItemsControllerTest < ActionDispatch::IntegrationTest
 
     get unranked_items_url(hide: "merged"), headers: { "Turbo-Frame" => "unranked_items" }
     assert_select "input[type=checkbox][value=merged]:not([checked])"
-    assert_select "input[type=checkbox][value=none][checked]"
+    assert_select "input[type=checkbox][value=bare][checked]"
   end
 
   test "paginates unranked items" do

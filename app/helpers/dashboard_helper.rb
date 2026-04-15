@@ -34,9 +34,9 @@ module DashboardHelper
     elsif pr_state == "closed" then "closed"
     elsif item.gh_issue_state == "closed" && pr_state.blank? then "closed"
     elsif pr_state == "open" then "pr_open"
-    elsif item.gh_issue_state == "open" then "in_progress"
+    elsif item.gh_issue_state == "open" then "new"
     elsif item.branches.any? then "branch"
-    else "none"
+    else "bare"
     end
   end
 
