@@ -1,6 +1,9 @@
 require "cucumber/rails"
 require "capybara/playwright"
 
+OmniAuth.config.test_mode = true
+silence_warnings { Object.const_set(:ALLOWED_GITHUB_USERS, (ALLOWED_GITHUB_USERS + ["testuser"]).freeze) } unless ALLOWED_GITHUB_USERS.include?("testuser")
+
 DatabaseCleaner.strategy = :truncation
 
 Capybara.register_driver :playwright do |app|

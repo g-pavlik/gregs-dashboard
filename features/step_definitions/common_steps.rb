@@ -19,6 +19,6 @@ When("I click {string}") do |button_text|
 end
 
 Given("a project exists") do
-  @account = Account.current
+  @account = @test_account
   @project = @account.projects.create!(name: "Test", path: "/work/gregs-project-dashboard")
 end

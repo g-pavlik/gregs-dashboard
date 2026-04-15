@@ -251,7 +251,6 @@ Given("tmux sessions are active for {string}") do |title|
     branch.update!(worktree_path: "/work/#{branch.branch_name}") if branch.worktree_path.blank?
     branch.update!(tmux_session: "session-#{item.id}")
   end
-  TmuxSyncJob.define_method(:perform) { |_project| }
 end
 
 # --- Pagination steps ---

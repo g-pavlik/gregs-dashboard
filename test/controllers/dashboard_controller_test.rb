@@ -4,6 +4,10 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
   include WorkItemTestHelper
 
+  setup do
+    login_as
+  end
+
   test "GET / returns 200" do
     get root_url
     assert_response :success

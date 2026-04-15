@@ -5,19 +5,22 @@ Before do
   # Stub GitHub username resolution to avoid real HTTP calls
   @original_resolve_username = Account.instance_method(:resolve_github_username!)
   Account.define_method(:resolve_github_username!) { github_username }
+
+  # Log in via OmniAuth mock
+  @test_account = Account.find_or_create_by!(github_uid: "cucumber-uid") do |a|
+    a.github_username = "testuser"
+  end
+  OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(
+    uid: @test_account.github_uid,
+    info: { nickname: @test_account.github_username, image: nil },
+    credentials: { token: "fake" }
+  )
+  visit "/auth/github/callback"
 end
 
 After do
   SyncAllJob.define_method(:perform, @original_sync_all_perform) if @original_sync_all_perform
   Account.define_method(:resolve_github_username!, @original_resolve_username) if @original_resolve_username
-end
-
-Before("@tmux_sessions") do
-  @original_tmux_perform = TmuxSyncJob.instance_method(:perform)
-end
-
-After("@tmux_sessions") do
-  TmuxSyncJob.define_method(:perform, @original_tmux_perform) if @original_tmux_perform
 end
 
 Before("@stub_github_repo") do

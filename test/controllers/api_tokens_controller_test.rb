@@ -4,7 +4,8 @@ class ApiTokensControllerTest < ActionDispatch::IntegrationTest
   include TestAccountHelper
 
   setup do
-    @account = Account.current
+    login_as
+    @account = current_account
     create_project(name: "Test", path: "/work/gregs-project-dashboard")
   end
 

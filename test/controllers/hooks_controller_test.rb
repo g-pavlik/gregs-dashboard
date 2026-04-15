@@ -5,7 +5,7 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
   include TestAccountHelper
 
   setup do
-    @account = Account.current
+    @account = current_account
     @project = create_project(
       name: "Test",
       path: "/work/test-repo",
