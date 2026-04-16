@@ -36,8 +36,8 @@
     <% end %>
   </td>
   <%= render "dashboard/cell_tmux", item: item, row_py: row_py %>
-  <%= render "dashboard/cell_pr", item: item, github_repo: local_assigns[:github_repo], row_py: row_py %>
-  <%= render "dashboard/cell_issue", item: item, github_repo: local_assigns[:github_repo], row_py: row_py %>
+  <%= render "dashboard/cell_pr", item: item, github_repo: item.project.github_repo, row_py: row_py %>
+  <%= render "dashboard/cell_issue", item: item, github_repo: item.project.github_repo, row_py: row_py %>
   <%= render "dashboard/cell_status", item: item, row_py: row_py %>
 </tr>
 <% end %>

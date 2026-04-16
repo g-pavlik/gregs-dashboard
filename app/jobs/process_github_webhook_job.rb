@@ -15,7 +15,7 @@ class ProcessGithubWebhookJob < ApplicationJob
 
     log_event(event_type)
     WorkItem.refresh_importance_scores!(@project.work_items.active)
-    Turbo::StreamsChannel.broadcast_refresh_to(@project)
+    Turbo::StreamsChannel.broadcast_refresh_to(@project.account)
   end
 
   private

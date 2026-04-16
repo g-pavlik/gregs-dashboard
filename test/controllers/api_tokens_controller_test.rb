@@ -6,7 +6,7 @@ class ApiTokensControllerTest < ActionDispatch::IntegrationTest
   setup do
     login_as
     @account = current_account
-    create_project(name: "Test", path: "/work/gregs-project-dashboard")
+    create_project(path: "/work/gregs-project-dashboard")
   end
 
   test "create generates token and responds with turbo stream" do

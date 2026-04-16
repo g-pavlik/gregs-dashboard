@@ -15,6 +15,7 @@ Rails.application.routes.draw do
   get "/auth/failure", to: "sessions#failure"
   delete "/logout", to: "sessions#destroy"
   resource :project_settings, only: :update
+  patch "/projects/:id/visibility", to: "projects#update_visibility", as: :project_visibility
 
   namespace :work_items do
     resource :order, only: :update

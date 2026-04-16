@@ -5,10 +5,10 @@ module WorkItems
 
       ActiveRecord::Base.transaction do
         ids.each_with_index do |id, index|
-          @project.work_items.where(id: id).update_all(priority_position: index + 1)
+          @account.work_items.where(id: id).update_all(priority_position: index + 1)
         end
 
-        @project.work_items.where.not(id: ids).update_all(priority_position: nil)
+        @account.work_items.where.not(id: ids).update_all(priority_position: nil)
       end
 
       schedule_item_syncs
@@ -19,7 +19,7 @@ module WorkItems
     private
 
     def schedule_item_syncs
-      @project.work_items.ranked.each do |item|
+      @account.work_items.ranked.each do |item|
         WorkItemSyncJob.set(wait: item.sync_interval).perform_later(item.id)
       end
     end

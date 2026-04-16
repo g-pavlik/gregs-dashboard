@@ -6,7 +6,7 @@ class WorkItems::OrderControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     login_as
-    @project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
+    @project = create_project(path: "/work/gregs-project-dashboard")
     @item_a = @project.work_items.create!(title: "Item A")
     @item_b = @project.work_items.create!(title: "Item B")
     @item_c = @project.work_items.create!(title: "Item C")

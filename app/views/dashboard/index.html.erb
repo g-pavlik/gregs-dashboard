@@ -1,4 +1,4 @@
-<%= turbo_stream_from @project if @project.persisted? %>
+<%= turbo_stream_from @account %>
 <% if @ranked_stacks.any? %>
   <div data-controller="sortable">
     <h2 class="mt-6 text-lg font-semibold text-text-heading" data-testid="prioritized-heading">Prioritized</h2>
@@ -18,7 +18,7 @@
         <% hidden_count = [stack.size - max_visible, 0].max %>
         <tbody data-sortable-target="prioritized" data-testid="prioritized-list" data-stack-id="<%= stack.first[:item].id %>">
           <% stack.first(max_visible).each do |entry| %>
-            <%= render "work_item_row", item: entry[:item], github_repo: @github_repo, section: :prioritized, depth: entry[:depth] %>
+            <%= render "work_item_row", item: entry[:item], section: :prioritized, depth: entry[:depth] %>
           <% end %>
           <% if hidden_count > 0 %>
             <tr class="border-b border-border-muted text-xs">

@@ -97,21 +97,20 @@ GIT_DIR=.git /path/to/gd-agent <%= request.protocol %><%= request.host_with_port
         <ol class="list-decimal list-inside space-y-2 mb-3">
           <li>
             <strong>Payload URL:</strong>
-            <% if @project&.persisted? %>
-              <code class="text-xs bg-surface-header text-white/80 px-1.5 py-0.5 rounded select-all"><%= request.protocol %><%= request.host_with_port %>/webhooks/github/<%= @project.id %></code>
+            <% first_project = @account&.projects&.first %>
+            <% if first_project %>
+              <code class="text-xs bg-surface-header text-white/80 px-1.5 py-0.5 rounded select-all"><%= request.protocol %><%= request.host_with_port %>/webhooks/github/<%= first_project.id %></code>
             <% else %>
-              <span class="text-text-muted">Configure a project first</span>
+              <span class="text-text-muted">Send a hook from gd-agent to create a project first</span>
             <% end %>
           </li>
           <li><strong>Content type:</strong> <code>application/json</code></li>
           <li>
             <strong>Secret:</strong>
-            <% if @project&.webhook_secret.present? %>
-              <code class="text-xs bg-surface-header text-white/80 px-1.5 py-0.5 rounded select-all"><%= @project.webhook_secret %></code>
-            <% elsif @project&.persisted? %>
-              <span class="text-text-muted">Generate one in Settings (gear icon) — coming soon</span>
+            <% if first_project&.webhook_secret.present? %>
+              <code class="text-xs bg-surface-header text-white/80 px-1.5 py-0.5 rounded select-all"><%= first_project.webhook_secret %></code>
             <% else %>
-              <span class="text-text-muted">Configure a project first</span>
+              <span class="text-text-muted">Generate one in Settings — coming soon</span>
             <% end %>
           </li>
           <li>

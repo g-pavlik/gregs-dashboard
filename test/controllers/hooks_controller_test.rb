@@ -7,9 +7,8 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
   setup do
     @account = current_account
     @project = create_project(
-      name: "Test",
       path: "/work/test-repo",
-      tmux_socket_path: "/tmp/tmux-test"
+      github_repo: "Org/test-repo"
     )
     @token_record, @token = ApiToken.generate_for(@account, name: "test")
   end
@@ -62,8 +61,7 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
     assert_enqueued_with(job: ProcessHookJob) do
       post "/h/#{@token}", params: {
         type: "tmux",
-        session_path: "/work/test-repo",
-        sessions: [{ name: "sess", path: "/work/wt", branch: "feat" }]
+        sessions: [{ name: "sess", path: "/work/wt", branch: "feat", remote: "git@github.com:Org/test-repo.git" }]
       }, as: :json
     end
     assert_response :no_content
@@ -74,6 +72,7 @@ class HooksControllerTest < ActionDispatch::IntegrationTest
       post "/h/#{@token}", params: {
         type: "git",
         repo_path: "/work/test-repo",
+        remote: "git@github.com:Org/test-repo.git",
         worktrees: [{ branch: "feat", path: "/work/wt" }]
       }, as: :json
     end

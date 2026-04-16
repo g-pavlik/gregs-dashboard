@@ -33,7 +33,7 @@ class WorkItemSyncJob < ApplicationJob
 
     if changed
       item.refresh_importance_score!
-      Turbo::StreamsChannel.broadcast_refresh_to(item.project)
+      Turbo::StreamsChannel.broadcast_refresh_to(item.project.account)
     end
     reschedule(item)
   end

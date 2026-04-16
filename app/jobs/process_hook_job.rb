@@ -18,65 +18,55 @@ class ProcessHookJob < ApplicationJob
   private
 
   def handle_tmux(account, payload)
-    project = account.projects.find_by(path: payload["session_path"]) if payload["session_path"].present?
-    project ||= account.projects.find_by(tmux_socket_path: payload["socket_path"])
-    unless project
-      log_event(account: account, hook_type: "tmux", payload: payload, ip: payload["_ip"], status: "not_found",
-        actions: ["No project matching session_path=#{payload['session_path']} or socket_path=#{payload['socket_path']}"])
+    sessions = payload["sessions"] || []
+
+    # Group sessions by project (identified by github_repo extracted from remote)
+    grouped = sessions.group_by { |s| Project.extract_github_repo(s["remote"]) }.reject { |k, _| k.blank? }
+
+    if grouped.empty?
+      log_event(account: account, hook_type: "tmux", payload: payload, ip: payload["_ip"], status: "skipped",
+        actions: ["No sessions with git remote — git without remote is not supported"])
       return
     end
 
-    sessions = payload["sessions"] || []
-    main = project.main_branch
+    projects_processed = []
 
-    active_branch_ids = []
-    sessions.each do |session|
-      branch_name = session["branch"]
-      next if branch_name.blank? || branch_name == main
-      next if foreign_repo?(session["remote"], project.github_repo)
+    grouped.each do |_repo, project_sessions|
+      representative = project_sessions.first
+      project = Project.find_or_create_from_hook(
+        account: account,
+        repo_path: representative["repo_path"],
+        remote_url: representative["remote"]
+      )
+      next unless project
 
-      worktree_path = session["path"]
-      session_name = session["name"]
-
-      wib = project.work_item_branches.find_by(branch_name: branch_name)
-      if wib
-        if wib.worktree_path != worktree_path
-          wib.update!(worktree_path: worktree_path)
-          @actions << "Updated worktree for #{branch_name} on WI##{wib.work_item_id}"
-        end
-      else
-        item = project.work_items.create!(title: branch_name.sub(/\A\d+-/, "").titleize)
-        wib = item.branches.create!(project: project, branch_name: branch_name, worktree_path: worktree_path)
-        @actions << "Created WI##{item.id} [#{item.title}] for branch #{branch_name}"
-      end
-
-      if wib.tmux_session != session_name
-        wib.update!(tmux_session: session_name)
-        @actions << "Set tmux session '#{session_name}' on #{branch_name}"
-      end
-      active_branch_ids << wib.id
+      active_branch_ids = process_tmux_sessions(project, project_sessions)
+      clear_stale_tmux_sessions(project, active_branch_ids)
+      promote_tmux_items(project)
+      WorkItem.refresh_importance_scores!(project.work_items.active)
+      projects_processed << project
     end
 
-    cleared = project.work_item_branches.where.not(id: active_branch_ids).where.not(tmux_session: nil)
-    if cleared.any?
-      cleared_names = cleared.pluck(:branch_name)
-      cleared.find_each { |wib| wib.update!(tmux_session: nil) }
-      @actions << "Cleared tmux session from #{cleared_names.join(', ')}"
-    end
+    Turbo::StreamsChannel.broadcast_refresh_to(account)
 
-    promote_tmux_items(project)
-    WorkItem.refresh_importance_scores!(project.work_items.active)
-    Turbo::StreamsChannel.broadcast_refresh_to(project)
-
-    @actions << "Synced #{sessions.size} sessions" if @actions.empty?
-    log_event(account: account, project: project, hook_type: "tmux", payload: payload, ip: payload["_ip"], status: "ok")
+    @actions << "Synced #{sessions.size} sessions across #{projects_processed.size} projects" if @actions.empty?
+    log_event(account: account, hook_type: "tmux", payload: payload, ip: payload["_ip"], status: "ok",
+      project: projects_processed.first)
   end
 
   def handle_git(account, payload)
-    project = account.projects.find_by(path: payload["repo_path"])
+    # Resolve remote from the worktrees or repo_path
+    remote_url = nil
+    repo_path = payload["repo_path"]
+
+    # The git hook doesn't send remote directly — resolve from the payload's repo_path
+    # by checking if any existing project matches, or create from worktree data
+    project = account.projects.find_by(path: repo_path)
+    project ||= Project.find_or_create_from_hook(account: account, repo_path: repo_path, remote_url: payload["remote"])
+
     unless project
-      log_event(account: account, hook_type: "git", payload: payload, ip: payload["_ip"], status: "not_found",
-        actions: ["No project matching repo_path=#{payload['repo_path']}"])
+      log_event(account: account, hook_type: "git", payload: payload, ip: payload["_ip"], status: "skipped",
+        actions: ["Git without remote is not supported"])
       return
     end
 
@@ -111,10 +101,51 @@ class ProcessHookJob < ApplicationJob
     end
 
     WorkItem.refresh_importance_scores!(project.work_items.active)
-    Turbo::StreamsChannel.broadcast_refresh_to(project)
+    Turbo::StreamsChannel.broadcast_refresh_to(account)
 
     @actions << "Synced #{branches_seen.size} worktrees" if @actions.empty?
     log_event(account: account, project: project, hook_type: "git", payload: payload, ip: payload["_ip"], status: "ok")
+  end
+
+  def process_tmux_sessions(project, sessions)
+    active_branch_ids = []
+
+    sessions.each do |session|
+      branch_name = session["branch"]
+      next if branch_name.blank? || branch_name == project.main_branch
+
+      worktree_path = session["path"]
+      session_name = session["name"]
+
+      wib = project.work_item_branches.find_by(branch_name: branch_name)
+      if wib
+        if wib.worktree_path != worktree_path
+          wib.update!(worktree_path: worktree_path)
+          @actions << "Updated worktree for #{branch_name} on WI##{wib.work_item_id}"
+        end
+      else
+        item = project.work_items.create!(title: branch_name.sub(/\A\d+-/, "").titleize)
+        wib = item.branches.create!(project: project, branch_name: branch_name, worktree_path: worktree_path)
+        @actions << "Created WI##{item.id} [#{item.title}] for branch #{branch_name}"
+      end
+
+      if wib.tmux_session != session_name
+        wib.update!(tmux_session: session_name)
+        @actions << "Set tmux session '#{session_name}' on #{branch_name}"
+      end
+      active_branch_ids << wib.id
+    end
+
+    active_branch_ids
+  end
+
+  def clear_stale_tmux_sessions(project, active_branch_ids)
+    cleared = project.work_item_branches.where.not(id: active_branch_ids).where.not(tmux_session: nil)
+    if cleared.any?
+      cleared_names = cleared.pluck(:branch_name)
+      cleared.find_each { |wib| wib.update!(tmux_session: nil) }
+      @actions << "Cleared tmux session from #{cleared_names.join(', ')}"
+    end
   end
 
   def promote_tmux_items(project)
@@ -122,7 +153,7 @@ class ProcessHookJob < ApplicationJob
     items_to_promote = project.work_items.active.unranked.where(id: tmux_item_ids)
     return if items_to_promote.empty?
 
-    max_position = project.work_items.active.ranked.maximum(:priority_position) || 0
+    max_position = project.account.work_items.active.ranked.maximum(:priority_position) || 0
     items_to_promote.find_each do |item|
       max_position += 1
       item.update!(priority_position: max_position)
@@ -130,20 +161,8 @@ class ProcessHookJob < ApplicationJob
     end
   end
 
-  def foreign_repo?(remote_url, project_repo)
-    return false if remote_url.blank? || project_repo.blank?
-    session_repo = extract_github_repo(remote_url)
-    session_repo.present? && session_repo != project_repo
-  end
-
-  def extract_github_repo(url)
-    case url
-    when %r{github\.com[:/](.+?)(?:\.git)?$} then $1
-    end
-  end
-
   def log_event(account:, hook_type:, payload:, ip:, status:, project: nil, actions: @actions)
-    event = HookEvent.create!(
+    HookEvent.create!(
       account: account,
       project: project,
       hook_type: hook_type,

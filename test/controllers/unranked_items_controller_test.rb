@@ -5,7 +5,7 @@ class UnrankedItemsControllerTest < ActionDispatch::IntegrationTest
 
   setup do
     login_as
-    @project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
+    @project = create_project(path: "/work/gregs-project-dashboard")
   end
 
   test "redirects to root when accessed directly" do

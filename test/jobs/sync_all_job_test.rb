@@ -5,7 +5,7 @@ class SyncAllJobTest < ActiveSupport::TestCase
   include WorkItemTestHelper
 
   setup do
-    @project = create_project(name: "Test", path: "/work/gregs-project-dashboard")
+    @project = create_project(path: "/work/gregs-project-dashboard")
     @job = SyncAllJob.new
 
     # Stub GithubSyncJob to no-op

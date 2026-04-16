@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_15_103756) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_16_110000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "github_avatar_url"
@@ -53,11 +53,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_15_103756) do
     t.datetime "created_at", null: false
     t.string "github_repo"
     t.string "main_branch"
-    t.string "name", null: false
-    t.string "path", null: false
-    t.string "tmux_socket_path"
+    t.string "path"
     t.datetime "updated_at", null: false
+    t.boolean "visible", default: true, null: false
     t.string "webhook_secret"
+    t.index ["account_id", "github_repo"], name: "index_projects_on_account_github_repo", unique: true, where: "github_repo IS NOT NULL"
     t.index ["account_id"], name: "index_projects_on_account_id"
   end
 

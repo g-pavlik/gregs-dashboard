@@ -3,12 +3,13 @@ require "test_helper"
 class ProcessHookJobTest < ActiveSupport::TestCase
   include TestAccountHelper
 
+  REMOTE = "git@github.com:Org/test-repo.git"
+
   setup do
     @account = current_account
     @project = create_project(
-      name: "Test",
       path: "/work/test-repo",
-      tmux_socket_path: "/tmp/tmux-test"
+      github_repo: "Org/test-repo"
     )
     @job = ProcessHookJob.new
   end
@@ -20,9 +21,7 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     branch = item.branches.create!(project: @project, branch_name: "feature", worktree_path: "/work/wt")
 
     @job.perform(@account.id, "tmux", {
-      "session_path" => "/work/test-repo",
-      "socket_path" => "/tmp/tmux-test",
-      "sessions" => [{ "name" => "my-sess", "path" => "/work/wt", "branch" => "feature" }],
+      "sessions" => [{ "name" => "my-sess", "path" => "/work/wt", "branch" => "feature", "remote" => REMOTE }],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
 
@@ -31,8 +30,7 @@ class ProcessHookJobTest < ActiveSupport::TestCase
 
   test "tmux: creates work item for unknown branch" do
     @job.perform(@account.id, "tmux", {
-      "session_path" => "/work/test-repo",
-      "sessions" => [{ "name" => "sess", "path" => "/work/new-wt", "branch" => "123-new-feature" }],
+      "sessions" => [{ "name" => "sess", "path" => "/work/new-wt", "branch" => "123-new-feature", "remote" => REMOTE }],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
 
@@ -46,9 +44,9 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     item = @project.work_items.create!(title: "Old")
     branch = item.branches.create!(project: @project, branch_name: "old", worktree_path: "/work/old", tmux_session: "stale")
 
+    # Send empty sessions with a remote so the project is found
     @job.perform(@account.id, "tmux", {
-      "socket_path" => "/tmp/tmux-test",
-      "sessions" => [],
+      "sessions" => [{ "name" => "active", "path" => "/work/wt", "branch" => "other", "remote" => REMOTE }],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
 
@@ -61,69 +59,59 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     assert_nil item.priority_position
 
     @job.perform(@account.id, "tmux", {
-      "session_path" => "/work/test-repo",
-      "sessions" => [{ "name" => "sess", "path" => "/work/wt", "branch" => "unranked-feat" }],
+      "sessions" => [{ "name" => "sess", "path" => "/work/wt", "branch" => "unranked-feat", "remote" => REMOTE }],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
 
     assert_equal 1, item.reload.priority_position
   end
 
-  test "tmux: skips sessions from foreign repos" do
-    @project.update!(github_repo: "Org/main-repo")
-
+  test "tmux: groups sessions by repo and creates separate projects" do
     @job.perform(@account.id, "tmux", {
-      "session_path" => "/work/test-repo",
       "sessions" => [
-        { "name" => "s1", "path" => "/work/wt", "branch" => "my-feat", "remote" => "git@github.com:Org/main-repo.git" },
-        { "name" => "s2", "path" => "/other", "branch" => "other-feat", "remote" => "git@github.com:Org/other-repo.git" }
+        { "name" => "s1", "path" => "/work/wt1", "branch" => "feat-a", "remote" => "git@github.com:Org/repo-a.git" },
+        { "name" => "s2", "path" => "/work/wt2", "branch" => "feat-b", "remote" => "git@github.com:Org/repo-b.git" }
       ],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
 
-    assert @project.work_item_branches.exists?(branch_name: "my-feat")
-    assert_not @project.work_item_branches.exists?(branch_name: "other-feat")
+    assert @account.projects.exists?(github_repo: "Org/repo-a")
+    assert @account.projects.exists?(github_repo: "Org/repo-b")
   end
 
-  test "tmux: processes sessions without remote (backwards compat)" do
-    @project.update!(github_repo: "Org/main-repo")
-
+  test "tmux: skips sessions without remote" do
     @job.perform(@account.id, "tmux", {
-      "session_path" => "/work/test-repo",
       "sessions" => [
         { "name" => "s1", "path" => "/work/wt", "branch" => "no-remote-feat" }
       ],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
 
-    assert @project.work_item_branches.exists?(branch_name: "no-remote-feat")
+    assert_equal "skipped", HookEvent.last.status
+  end
+
+  test "tmux: auto-creates project from remote" do
+    @job.perform(@account.id, "tmux", {
+      "sessions" => [{ "name" => "s", "path" => "/work/new", "branch" => "feat", "remote" => "git@github.com:Org/new-repo.git", "repo_path" => "/work/new" }],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
+
+    project = @account.projects.find_by(github_repo: "Org/new-repo")
+    assert_not_nil project
+    assert_equal "/work/new", project.path
+    assert_equal "Org/new-repo", project.name
+    assert project.visible?
   end
 
   test "tmux: logs event on success" do
     assert_difference "HookEvent.count", 1 do
       @job.perform(@account.id, "tmux", {
-        "session_path" => "/work/test-repo",
-        "sessions" => [{ "name" => "s", "path" => "/work/wt", "branch" => "feat" }],
+        "sessions" => [{ "name" => "s", "path" => "/work/wt", "branch" => "feat", "remote" => REMOTE }],
         "_ip" => "127.0.0.1"
       }, "127.0.0.1")
     end
 
-    event = HookEvent.last
-    assert_equal "ok", event.status
-    assert_equal @project.id, event.project_id
-  end
-
-  test "tmux: logs not_found when no project matches" do
-    assert_difference "HookEvent.count", 1 do
-      @job.perform(@account.id, "tmux", {
-        "session_path" => "/unknown",
-        "socket_path" => "/unknown",
-        "sessions" => [],
-        "_ip" => "127.0.0.1"
-      }, "127.0.0.1")
-    end
-
-    assert_equal "not_found", HookEvent.last.status
+    assert_equal "ok", HookEvent.last.status
   end
 
   # ─── Git ───────────────────────────────────────────────────────────
@@ -131,6 +119,7 @@ class ProcessHookJobTest < ActiveSupport::TestCase
   test "git: creates work item for new branch" do
     @job.perform(@account.id, "git", {
       "repo_path" => "/work/test-repo",
+      "remote" => REMOTE,
       "branch" => "new-feat",
       "worktrees" => [{ "branch" => "new-feat", "path" => "/work/new-wt" }],
       "_ip" => "127.0.0.1"
@@ -147,6 +136,7 @@ class ProcessHookJobTest < ActiveSupport::TestCase
 
     @job.perform(@account.id, "git", {
       "repo_path" => "/work/test-repo",
+      "remote" => REMOTE,
       "worktrees" => [{ "branch" => "existing", "path" => "/work/new-wt" }],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
@@ -160,6 +150,7 @@ class ProcessHookJobTest < ActiveSupport::TestCase
 
     @job.perform(@account.id, "git", {
       "repo_path" => "/work/test-repo",
+      "remote" => REMOTE,
       "worktrees" => [{ "branch" => "other", "path" => "/work/other" }],
       "_ip" => "127.0.0.1"
     }, "127.0.0.1")
@@ -167,16 +158,27 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     assert_nil branch.reload.worktree_path
   end
 
-  test "git: logs not_found when no project matches" do
-    assert_difference "HookEvent.count", 1 do
-      @job.perform(@account.id, "git", {
-        "repo_path" => "/unknown",
-        "worktrees" => [],
-        "_ip" => "127.0.0.1"
-      }, "127.0.0.1")
-    end
+  test "git: auto-creates project from remote" do
+    @job.perform(@account.id, "git", {
+      "repo_path" => "/work/brand-new",
+      "remote" => "git@github.com:Org/brand-new.git",
+      "worktrees" => [{ "branch" => "feat", "path" => "/work/brand-new" }],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
 
-    assert_equal "not_found", HookEvent.last.status
+    project = @account.projects.find_by(github_repo: "Org/brand-new")
+    assert_not_nil project
+    assert_equal "ok", HookEvent.last.status
+  end
+
+  test "git: skips when no remote and no matching project" do
+    @job.perform(@account.id, "git", {
+      "repo_path" => "/work/local-only",
+      "worktrees" => [],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
+
+    assert_equal "skipped", HookEvent.last.status
   end
 
   # ─── Ping ──────────────────────────────────────────────────────────

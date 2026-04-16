@@ -7,10 +7,9 @@ class UnrankedItemsController < ApplicationController
   def index
     redirect_to root_path and return unless turbo_frame_request?
 
-    @github_repo = @project.github_repo
     @hidden_statuses = (params[:hide].presence || "").split(",") & WorkItem::STATUSES
 
-    scope = @project.work_items.active.unranked.roots.includes(:branches).by_importance
+    scope = visible_work_items.active.unranked.roots.includes(:branches).by_importance
     @available_statuses = WorkItem::STATUSES.select { |s| scope.public_send("status_#{s}").exists? }
 
     filtered = scope.excluding_statuses(@hidden_statuses)

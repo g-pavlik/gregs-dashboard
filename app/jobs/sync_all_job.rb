@@ -16,7 +16,7 @@ class SyncAllJob < ApplicationJob
   private
 
   def broadcast_refresh(project)
-    Turbo::StreamsChannel.broadcast_refresh_to(project)
+    Turbo::StreamsChannel.broadcast_refresh_to(project.account)
   end
 
   def github_recently_synced?(project)
@@ -31,7 +31,7 @@ class SyncAllJob < ApplicationJob
     items_to_promote = project.work_items.active.unranked.where(id: tmux_item_ids)
     return if items_to_promote.empty?
 
-    max_position = project.work_items.active.ranked.maximum(:priority_position) || 0
+    max_position = project.account.work_items.active.ranked.maximum(:priority_position) || 0
 
     items_to_promote.find_each do |item|
       max_position += 1
@@ -63,7 +63,7 @@ class SyncAllJob < ApplicationJob
   end
 
   def rank_stacks(project)
-    ranked_roots = project.work_items.active.ranked.roots.order(:priority_position).includes(:branches).to_a
+    ranked_roots = project.account.work_items.active.ranked.roots.order(:priority_position).includes(:branches).to_a
 
     # Stable partition: roots with tmux sessions first, then without
     with_tmux, without_tmux = ranked_roots.partition { |root| subtree_has_tmux?(root) }

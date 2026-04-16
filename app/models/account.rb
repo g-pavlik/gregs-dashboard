@@ -1,5 +1,6 @@
 class Account < ApplicationRecord
   has_many :projects, dependent: :destroy
+  has_many :work_items, through: :projects
   has_many :api_tokens, dependent: :destroy
   has_many :hook_events, dependent: :destroy
 

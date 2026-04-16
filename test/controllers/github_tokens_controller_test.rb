@@ -6,7 +6,7 @@ class GithubTokensControllerTest < ActionDispatch::IntegrationTest
   setup do
     login_as
     @account = current_account
-    create_project(name: "Test", path: "/work/gregs-project-dashboard")
+    create_project(path: "/work/gregs-project-dashboard")
 
     # Stub resolve_github_username! to avoid real HTTP call
     @original_resolve = Account.instance_method(:resolve_github_username!)

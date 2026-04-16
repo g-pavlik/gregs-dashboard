@@ -1,12 +1,13 @@
 class ProjectSettingsController < ApplicationController
   def update
-    @project.update!(project_params)
+    project = @account.projects.find(params[:project][:id] || params[:id])
+    project.update!(project_params)
     redirect_to root_path
   end
 
   private
 
   def project_params
-    params.require(:project).permit(:name, :path, :tmux_socket_path)
+    params.require(:project).permit(:name, :main_branch)
   end
 end

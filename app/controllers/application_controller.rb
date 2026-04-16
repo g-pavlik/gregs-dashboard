@@ -7,7 +7,7 @@ class ApplicationController < ActionController::Base
 
   before_action :set_account
   before_action :require_login
-  before_action :set_project
+  before_action :set_visible_project_ids
 
   private
 
@@ -30,9 +30,13 @@ class ApplicationController < ActionController::Base
     end
   end
 
-  def set_project
+  def set_visible_project_ids
     return unless @account
-    @project = @account.projects.first_or_initialize(name: "My Project")
+    @visible_project_ids = @account.projects.visible.pluck(:id)
+  end
+
+  def visible_work_items
+    @account.work_items.where(project_id: @visible_project_ids)
   end
 
   def dev_bypass?

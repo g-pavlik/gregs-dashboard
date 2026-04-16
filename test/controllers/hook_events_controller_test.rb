@@ -6,7 +6,7 @@ class HookEventsControllerTest < ActionDispatch::IntegrationTest
   setup do
     login_as
     @account = current_account
-    create_project(name: "Test", path: "/work/gregs-project-dashboard")
+    create_project(path: "/work/gregs-project-dashboard")
   end
 
   test "index renders hook events page" do

@@ -105,15 +105,24 @@ gather_tmux_data() {
 
   if [ -n "$RAW_SESSIONS" ]; then
     echo "$RAW_SESSIONS" | while IFS=: read -r session_name session_path; do
-      # Try to resolve the git branch and remote at this session's directory
+      # Try to resolve the git branch, remote, and repo root at this session's directory
       session_branch=$(git -C "$session_path" branch --show-current 2>/dev/null) || true
       session_remote=$(git -C "$session_path" remote get-url origin 2>/dev/null) || true
+
+      # Resolve repo root (handles worktrees where session_path != repo root)
+      session_common_dir=$(git -C "$session_path" rev-parse --git-common-dir 2>/dev/null) || true
+      if [ -n "$session_common_dir" ]; then
+        session_repo_path=$(cd "$session_path/$session_common_dir/.." && pwd 2>/dev/null) || true
+      else
+        session_repo_path=""
+      fi
 
       escaped_name=$(json_escape "$session_name")
       escaped_path=$(json_escape "$session_path")
       escaped_branch=$(json_escape "$session_branch")
       escaped_remote=$(json_escape "$session_remote")
-      printf '{"name":"%s","path":"%s","branch":"%s","remote":"%s"}\n' "$escaped_name" "$escaped_path" "$escaped_branch" "$escaped_remote"
+      escaped_repo_path=$(json_escape "$session_repo_path")
+      printf '{"name":"%s","path":"%s","branch":"%s","remote":"%s","repo_path":"%s"}\n' "$escaped_name" "$escaped_path" "$escaped_branch" "$escaped_remote" "$escaped_repo_path"
     done > /tmp/gd-agent-sessions-$$ 2>/dev/null
 
     if [ -s /tmp/gd-agent-sessions-$$ ]; then
@@ -144,6 +153,7 @@ gather_git_data() {
     REPO_PATH=$(git rev-parse --show-toplevel 2>/dev/null) || true
   fi
   CURRENT_BRANCH=$(git branch --show-current 2>/dev/null) || true
+  REMOTE_URL=$(git remote get-url origin 2>/dev/null) || true
 
   # Build a JSON array of worktrees from git's porcelain output.
   # Each worktree block has:
@@ -174,7 +184,8 @@ gather_git_data() {
 
   escaped_repo=$(json_escape "$REPO_PATH")
   escaped_branch=$(json_escape "$CURRENT_BRANCH")
-  PAYLOAD="{\"type\":\"git\",\"repo_path\":\"$escaped_repo\",\"branch\":\"$escaped_branch\",\"worktrees\":$WORKTREES}"
+  escaped_remote=$(json_escape "$REMOTE_URL")
+  PAYLOAD="{\"type\":\"git\",\"repo_path\":\"$escaped_repo\",\"branch\":\"$escaped_branch\",\"remote\":\"$escaped_remote\",\"worktrees\":$WORKTREES}"
 }
 
 # ─── Collect data ─────────────────────────────────────────────────────
