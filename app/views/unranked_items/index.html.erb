@@ -33,7 +33,7 @@
           <% hidden_count = [stack.size - max_visible, 0].max %>
           <tbody data-testid="unprioritized-list">
             <% stack.first(max_visible).each do |entry| %>
-              <%= render "dashboard/work_item_row", item: entry[:item], section: :unprioritized, depth: entry[:depth] %>
+              <%= render "dashboard/work_item_row", item: entry[:item], section: :unprioritized, depth: entry[:depth], show_project: @show_project %>
             <% end %>
             <% if hidden_count > 0 %>
               <tr class="border-b border-border-muted text-xs">

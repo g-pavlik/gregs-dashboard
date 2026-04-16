@@ -26,6 +26,10 @@ class Project < ApplicationRecord
     github_repo.presence || (path.present? ? File.basename(path) : "Unknown Project")
   end
 
+  def short_name
+    github_repo.present? ? github_repo.split("/").last : name
+  end
+
   def generate_webhook_secret!
     update!(webhook_secret: SecureRandom.hex(32))
   end

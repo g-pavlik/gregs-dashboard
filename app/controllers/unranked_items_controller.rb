@@ -7,6 +7,7 @@ class UnrankedItemsController < ApplicationController
   def index
     redirect_to root_path and return unless turbo_frame_request?
 
+    @show_project = @visible_project_ids.size > 1
     @hidden_statuses = (params[:hide].presence || "").split(",") & WorkItem::STATUSES
 
     scope = visible_work_items.active.unranked.roots.includes(:branches).by_importance
