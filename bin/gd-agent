@@ -213,4 +213,17 @@ curl -s \
   "$HOOK_URL" \
   || true
 
+# If a git hook ran inside tmux, also send tmux state so the
+# dashboard picks up session ↔ branch associations immediately.
+if [ "$CONTEXT" = "git" ] && [ -n "$TMUX" ]; then
+  gather_tmux_data
+  curl -s \
+    --max-time 5 \
+    -o /dev/null \
+    -H "Content-Type: application/json" \
+    -d "$PAYLOAD" \
+    "$HOOK_URL" \
+    || true
+fi
+
 exit 0
