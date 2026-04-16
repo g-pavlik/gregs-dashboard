@@ -5,7 +5,7 @@
     <table class="mt-2 w-full text-sm" data-testid="work-items-table">
       <thead class="sticky top-14 z-10 bg-surface-primary">
         <tr class="border-b border-border-subtle text-left text-text-heading">
-          <th class="w-8 py-2 pr-2"><% if @single_project %><span class="inline-block rounded px-1 py-0.5 text-[10px] leading-none border border-border-muted text-text-muted font-normal"><%= @single_project.short_name %></span><% end %></th>
+          <th class="w-8 py-2 pr-2"><% if @single_project %><span class="inline-flex items-center gap-1 rounded px-1 py-0.5 text-[10px] leading-none border border-border-muted text-text-muted font-normal"><%= render "shared/icon_forge", forge: @single_project.forge %><%= @single_project.short_name %></span><% end %></th>
           <th class="py-2 pr-4">Title</th>
           <th class="py-2 pr-4 text-center">Tmux</th>
           <th class="py-2 pr-4">PR</th>

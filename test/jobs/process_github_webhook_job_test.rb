@@ -4,7 +4,7 @@ class ProcessGithubWebhookJobTest < ActiveSupport::TestCase
   include TestAccountHelper
 
   setup do
-    @project = create_project(path: "/work/test-repo")
+    @project = create_project(path: "/work/test-repo", github_repo: "Org/test-repo", forge: "github")
     @job = ProcessGithubWebhookJob.new
   end
 

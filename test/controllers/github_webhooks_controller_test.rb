@@ -5,7 +5,7 @@ class GithubWebhooksControllerTest < ActionDispatch::IntegrationTest
   include TestAccountHelper
 
   setup do
-    @project = create_project(path: "/work/test-repo", webhook_secret: "test-secret")
+    @project = create_project(path: "/work/test-repo", github_repo: "Org/test-repo", forge: "github", webhook_secret: "test-secret")
   end
 
   test "returns 404 for unknown project" do

@@ -21,7 +21,7 @@ class ProcessHookJob < ApplicationJob
     sessions = payload["sessions"] || []
 
     # Group sessions by project (identified by github_repo extracted from remote)
-    grouped = sessions.group_by { |s| Project.extract_github_repo(s["remote"]) }.reject { |k, _| k.blank? }
+    grouped = sessions.group_by { |s| Project.extract_repo_id(s["remote"]) }.reject { |k, _| k.blank? }
 
     if grouped.empty?
       log_event(account: account, hook_type: "tmux", payload: payload, ip: payload["_ip"], status: "skipped",

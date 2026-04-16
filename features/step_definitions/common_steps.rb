@@ -20,5 +20,5 @@ end
 
 Given("a project exists") do
   @account = @test_account
-  @project = @account.projects.create!(path: "/work/gregs-project-dashboard", github_repo: "Test/project")
+  @project = @account.projects.create!(path: "/work/gregs-project-dashboard", github_repo: "Test/project", forge: "github")
 end

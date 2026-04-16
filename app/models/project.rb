@@ -5,19 +5,40 @@ class Project < ApplicationRecord
 
   scope :visible, -> { where(visible: true) }
 
+  FORGE_HOSTS = {
+    "github.com" => "github",
+    "gitlab.com" => "gitlab"
+  }.freeze
+
+  # Extract org/repo from any SSH or HTTPS git remote URL
+  def self.extract_repo_id(url)
+    case url
+    when %r{[:/]([^/]+/[^/]+?)(?:\.git)?$} then $1
+    end
+  end
+
+  # Keep for backwards compat — extracts org/repo only from GitHub remotes
   def self.extract_github_repo(url)
     case url
     when %r{github\.com[:/](.+?)(?:\.git)?$} then $1
     end
   end
 
-  def self.find_or_create_from_hook(account:, repo_path: nil, remote_url: nil)
-    github_repo = extract_github_repo(remote_url) if remote_url.present?
-    return nil if github_repo.blank?
+  def self.extract_forge(url)
+    FORGE_HOSTS.each do |host, forge|
+      return forge if url&.include?(host)
+    end
+    nil
+  end
 
-    project = account.projects.find_or_initialize_by(github_repo: github_repo)
+  def self.find_or_create_from_hook(account:, repo_path: nil, remote_url: nil)
+    repo_id = extract_repo_id(remote_url) if remote_url.present?
+    return nil if repo_id.blank?
+
+    project = account.projects.find_or_initialize_by(github_repo: repo_id)
     project.path ||= repo_path
     project.main_branch ||= "main"
+    project.forge ||= extract_forge(remote_url)
     project.save! if project.new_record? || project.changed?
     project
   end
@@ -28,6 +49,14 @@ class Project < ApplicationRecord
 
   def short_name
     github_repo.present? ? github_repo.split("/").last : name
+  end
+
+  def github?
+    forge == "github"
+  end
+
+  def gitlab?
+    forge == "gitlab"
   end
 
   def generate_webhook_secret!

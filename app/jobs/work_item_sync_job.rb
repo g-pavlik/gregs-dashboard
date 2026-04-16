@@ -3,8 +3,8 @@ class WorkItemSyncJob < ApplicationJob
     item = WorkItem.includes(:branches).find_by(id: work_item_id)
     return if item.nil? || item.archived?
 
+    return unless item.project.github?
     repo = item.project.github_repo
-    return if repo.blank?
 
     account = item.project.account
     return if account.github_token.blank?

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_16_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_16_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "github_avatar_url"
@@ -51,6 +51,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_04_16_110000) do
   create_table "projects", force: :cascade do |t|
     t.integer "account_id", null: false
     t.datetime "created_at", null: false
+    t.string "forge"
     t.string "github_repo"
     t.string "main_branch"
     t.string "path"

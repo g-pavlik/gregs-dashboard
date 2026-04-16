@@ -57,16 +57,37 @@ class ProjectTest < ActiveSupport::TestCase
     assert_equal "/work/no-path", project.reload.path
   end
 
-  test "extract_github_repo parses SSH URLs" do
-    assert_equal "Org/repo", Project.extract_github_repo("git@github.com:Org/repo.git")
+  test "extract_repo_id parses GitHub SSH URLs" do
+    assert_equal "Org/repo", Project.extract_repo_id("git@github.com:Org/repo.git")
   end
 
-  test "extract_github_repo parses HTTPS URLs" do
-    assert_equal "Org/repo", Project.extract_github_repo("https://github.com/Org/repo.git")
+  test "extract_repo_id parses GitHub HTTPS URLs" do
+    assert_equal "Org/repo", Project.extract_repo_id("https://github.com/Org/repo.git")
   end
 
-  test "extract_github_repo returns nil for non-github" do
-    assert_nil Project.extract_github_repo("git@gitlab.com:Org/repo.git")
+  test "extract_repo_id parses GitLab SSH URLs" do
+    assert_equal "Org/repo", Project.extract_repo_id("git@gitlab.com:Org/repo.git")
+  end
+
+  test "extract_forge detects github" do
+    assert_equal "github", Project.extract_forge("git@github.com:Org/repo.git")
+  end
+
+  test "extract_forge detects gitlab" do
+    assert_equal "gitlab", Project.extract_forge("git@gitlab.com:Org/repo.git")
+  end
+
+  test "extract_forge returns nil for unknown host" do
+    assert_nil Project.extract_forge("git@bitbucket.org:Org/repo.git")
+  end
+
+  test "find_or_create_from_hook sets forge" do
+    project = Project.find_or_create_from_hook(
+      account: current_account,
+      remote_url: "git@gitlab.com:Org/gl-repo.git"
+    )
+    assert_equal "gitlab", project.forge
+    assert project.gitlab?
   end
 
   test "generate_webhook_secret! creates a 64-char hex secret" do

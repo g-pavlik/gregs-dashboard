@@ -4,10 +4,10 @@
     <% projects.each do |project| %>
       <div class="flex items-center justify-between py-2 border-b border-border-muted last:border-0">
         <div class="min-w-0 flex-1">
-          <div class="text-sm font-medium text-text-primary truncate"><%= project.name || project.github_repo %></div>
-          <% if project.github_repo.present? %>
-            <div class="text-xs text-text-secondary truncate"><%= project.github_repo %></div>
-          <% end %>
+          <div class="text-sm font-medium text-text-primary truncate flex items-center gap-1.5">
+            <%= render "shared/icon_forge", forge: project.forge, class: "h-3.5 w-3.5" %>
+            <%= project.name %>
+          </div>
         </div>
         <label class="relative inline-flex items-center cursor-pointer ml-3 shrink-0">
           <input type="checkbox"
