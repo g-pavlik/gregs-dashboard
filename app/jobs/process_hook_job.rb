@@ -51,7 +51,7 @@ class ProcessHookJob < ApplicationJob
       end
 
       if wib.tmux_session != session_name
-        wib.update_column(:tmux_session, session_name)
+        wib.update!(tmux_session: session_name)
         @actions << "Set tmux session '#{session_name}' on #{branch_name}"
       end
       active_branch_ids << wib.id
@@ -60,7 +60,7 @@ class ProcessHookJob < ApplicationJob
     cleared = project.work_item_branches.where.not(id: active_branch_ids).where.not(tmux_session: nil)
     if cleared.any?
       cleared_names = cleared.pluck(:branch_name)
-      cleared.update_all(tmux_session: nil)
+      cleared.find_each { |wib| wib.update!(tmux_session: nil) }
       @actions << "Cleared tmux session from #{cleared_names.join(', ')}"
     end
 

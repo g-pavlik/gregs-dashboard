@@ -1,5 +1,5 @@
 <% depth = local_assigns.fetch(:depth, 0) %>
-<% cache [item, item.branches.map(&:tmux_session), local_assigns[:github_repo], section, depth] do %>
+<% cache [item, section, depth] do %>
 <% is_child = depth > 0 %>
 <% row_py = is_child ? "py-1" : "py-2" %>
 <% has_tmux = item.branches.any? { |b| b.tmux_session.present? } %>
