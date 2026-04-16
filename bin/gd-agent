@@ -97,28 +97,28 @@ gather_tmux_data() {
   SESSION_PATH=$(tmux display-message -p '#{session_path}' 2>/dev/null) || true
 
   # Build a JSON array of all active sessions.
-  # For each session, resolve the current git branch from the session's
-  # working directory. This lets the server create work items for
-  # branches it hasn't seen yet.
+  # For each session, use the active pane's current directory (not the
+  # session start path) so we track where the user actually is.
   SESSIONS="[]"
-  RAW_SESSIONS=$(tmux list-sessions -F '#{session_name}:#{session_path}' 2>/dev/null) || true
+  RAW_SESSIONS=$(tmux list-panes -a -F '#{session_name}:#{pane_current_path}:#{window_active}:#{pane_active}' 2>/dev/null) || true
 
   if [ -n "$RAW_SESSIONS" ]; then
-    echo "$RAW_SESSIONS" | while IFS=: read -r session_name session_path; do
-      # Try to resolve the git branch, remote, and repo root at this session's directory
-      session_branch=$(git -C "$session_path" branch --show-current 2>/dev/null) || true
-      session_remote=$(git -C "$session_path" remote get-url origin 2>/dev/null) || true
+    # Filter to active pane of active window per session (both flags = 1)
+    echo "$RAW_SESSIONS" | grep ':1:1$' | while IFS=: read -r session_name pane_path _wactive _pactive; do
+      # Try to resolve the git branch, remote, and repo root at the active pane's directory
+      session_branch=$(git -C "$pane_path" branch --show-current 2>/dev/null) || true
+      session_remote=$(git -C "$pane_path" remote get-url origin 2>/dev/null) || true
 
-      # Resolve repo root (handles worktrees where session_path != repo root)
-      session_common_dir=$(git -C "$session_path" rev-parse --git-common-dir 2>/dev/null) || true
+      # Resolve repo root (handles worktrees where pane_path != repo root)
+      session_common_dir=$(git -C "$pane_path" rev-parse --git-common-dir 2>/dev/null) || true
       if [ -n "$session_common_dir" ]; then
-        session_repo_path=$(cd "$session_path/$session_common_dir/.." && pwd 2>/dev/null) || true
+        session_repo_path=$(cd "$pane_path/$session_common_dir/.." && pwd 2>/dev/null) || true
       else
         session_repo_path=""
       fi
 
       escaped_name=$(json_escape "$session_name")
-      escaped_path=$(json_escape "$session_path")
+      escaped_path=$(json_escape "$pane_path")
       escaped_branch=$(json_escape "$session_branch")
       escaped_remote=$(json_escape "$session_remote")
       escaped_repo_path=$(json_escape "$session_repo_path")
