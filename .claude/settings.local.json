@@ -92,7 +92,12 @@
       "Bash(echo \"---exit: $?\")",
       "Bash(GIT_DIR=.git sh -x /work/gregs-project-dashboard/bin/gd-agent \"http://localhost:3000/h/test\")",
       "Bash(python3 -c \"import sys,json; d=json.loads\\(sys.stdin.read\\(\\)\\); [print\\(k\\) for k in sorted\\(d.get\\('imports',{}\\).keys\\(\\)\\) if 'controller' in k or 'stack' in k]\")",
-      "Bash(::*)"
+      "Bash(::*)",
+      "Bash(fly logs:*)",
+      "Bash(fly ssh:*)",
+      "Bash(fly machine:*)",
+      "Bash(fly deploy:*)",
+      "Bash(fly status:*)"
     ]
   }
 }

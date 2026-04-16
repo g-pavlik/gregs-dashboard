@@ -24,7 +24,7 @@
          data-inline-edit-url-value="<%= work_item_path(item) %>"
          data-action="click->inline-edit#edit"
          style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">
-      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><span data-inline-edit-target="display"><%= item.title %></span><% if local_assigns[:show_project] && !is_child %> <span class="ml-1.5 inline-block rounded px-1 py-0.5 text-[10px] leading-none border border-border-muted text-text-muted align-middle"><%= item.project.short_name %></span><% end %>
+      <% if is_child %><span class="text-text-secondary" data-testid="stack-indicator">↳</span> <% end %><% if local_assigns[:show_project] && !is_child %><span class="mr-1.5 inline-block rounded px-1 py-0.5 text-[10px] leading-none border border-border-muted text-text-muted align-middle"><%= item.project.short_name %></span><% end %><span data-inline-edit-target="display"><%= item.title %></span>
     </div>
     <% item.branches.each do |branch| %>
       <div class="text-xs text-text-secondary" style="<%= "padding-left: #{depth * 1.5}rem" if is_child %>">

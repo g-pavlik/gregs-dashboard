@@ -4,6 +4,7 @@ class DashboardController < ApplicationController
   def index
     enqueue_syncs
     @show_project = @visible_project_ids.size > 1
+    @single_project = @account.projects.visible.first if @visible_project_ids.size == 1
     @ranked_stacks = group_into_stacks(
       flatten_with_children(visible_work_items.active.ranked.roots.includes(:branches))
     )
