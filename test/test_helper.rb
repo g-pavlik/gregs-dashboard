@@ -27,6 +27,7 @@ module TestAccountHelper
   end
 
   def create_project(**attrs)
+    attrs[:forge] = "github" unless attrs.key?(:forge)
     current_account.projects.create!(**attrs)
   end
 

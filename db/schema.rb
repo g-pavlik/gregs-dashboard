@@ -10,13 +10,15 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_04_16_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_04_17_120000) do
   create_table "accounts", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "github_avatar_url"
     t.string "github_token"
     t.string "github_uid"
     t.string "github_username"
+    t.string "gitlab_token"
+    t.string "gitlab_username"
     t.datetime "updated_at", null: false
     t.index ["github_uid"], name: "index_accounts_on_github_uid", unique: true
   end

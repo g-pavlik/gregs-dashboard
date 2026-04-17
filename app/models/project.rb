@@ -59,6 +59,17 @@ class Project < ApplicationRecord
     forge == "gitlab"
   end
 
+  def forge_client
+    case forge
+    when "github"
+      return nil if account.github_token.blank?
+      GithubClient.new(github_repo, token: account.github_token, username: account.github_username)
+    when "gitlab"
+      return nil if account.gitlab_token.blank?
+      GitlabClient.new(github_repo, token: account.gitlab_token, username: account.gitlab_username)
+    end
+  end
+
   def generate_webhook_secret!
     update!(webhook_secret: SecureRandom.hex(32))
   end

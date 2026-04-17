@@ -24,6 +24,7 @@ Rails.application.routes.draw do
   resources :work_items, only: :update
   resources :api_tokens, only: [ :create, :destroy ]
   resource :github_token, only: :update
+  resource :gitlab_token, only: :update
   resources :unranked_items, only: :index
   resources :hook_events, only: :index
   post "/h/:token", to: "hooks#receive", as: :hook

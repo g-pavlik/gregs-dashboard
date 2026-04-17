@@ -3,13 +3,8 @@ class WorkItemSyncJob < ApplicationJob
     item = WorkItem.includes(:branches).find_by(id: work_item_id)
     return if item.nil? || item.archived?
 
-    return unless item.project.github?
-    repo = item.project.github_repo
-
-    account = item.project.account
-    return if account.github_token.blank?
-
-    client = GithubClient.new(repo, token: account.github_token, username: account.github_username)
+    client = item.project.forge_client
+    return if client.nil?
 
     any_branch_changed = false
     item.branches.each do |branch|

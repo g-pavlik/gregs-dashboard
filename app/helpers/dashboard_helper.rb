@@ -21,6 +21,20 @@ module DashboardHelper
     end
   end
 
+  def forge_pr_url(item, branch)
+    case item.project.forge
+    when "github" then "https://github.com/#{item.project.github_repo}/pull/#{branch.gh_pr_number}"
+    when "gitlab" then "https://gitlab.com/#{item.project.github_repo}/-/merge_requests/#{branch.gh_pr_number}"
+    end
+  end
+
+  def forge_issue_url(item)
+    case item.project.forge
+    when "github" then "https://github.com/#{item.project.github_repo}/issues/#{item.gh_issue_number}"
+    when "gitlab" then "https://gitlab.com/#{item.project.github_repo}/-/issues/#{item.gh_issue_number}"
+    end
+  end
+
   def work_item_done?(item)
     item.status_key.in?(%w[merged closed])
   end

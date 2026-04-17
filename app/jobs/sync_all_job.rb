@@ -1,6 +1,6 @@
 class SyncAllJob < ApplicationJob
   def perform(project)
-    GithubSyncJob.perform_now(project) unless github_recently_synced?(project)
+    run_forge_sync(project) unless forge_recently_synced?(project)
     WorkItem.refresh_importance_scores!(project.work_items.active)
 
     promote_tmux_items(project)
@@ -19,8 +19,15 @@ class SyncAllJob < ApplicationJob
     Turbo::StreamsChannel.broadcast_refresh_to(project.account)
   end
 
-  def github_recently_synced?(project)
-    cache_key = "github_sync:#{project.id}"
+  def run_forge_sync(project)
+    case project.forge
+    when "github" then GithubSyncJob.perform_now(project)
+    when "gitlab" then GitlabSyncJob.perform_now(project)
+    end
+  end
+
+  def forge_recently_synced?(project)
+    cache_key = "forge_sync:#{project.id}"
     return true if Rails.cache.read(cache_key)
     Rails.cache.write(cache_key, true, expires_in: 2.minutes)
     false

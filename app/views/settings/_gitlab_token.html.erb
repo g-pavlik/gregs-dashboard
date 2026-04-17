@@ -1,0 +1,26 @@
+<div id="gitlab-token-section">
+  <h3 class="text-base font-semibold text-text-primary mb-3">GitLab Token</h3>
+
+  <%= form_with url: gitlab_token_path, method: :patch, class: "space-y-3" do |f| %>
+    <div>
+      <label for="gitlab_token" class="block text-xs text-text-secondary mb-1">Personal Access Token</label>
+      <input type="password"
+             name="gitlab_token"
+             id="gitlab_token"
+             value="<%= account.gitlab_token.present? ? '••••••••' : '' %>"
+             placeholder="glpat-..."
+             class="w-full rounded border border-border-muted px-2 py-1 text-sm text-text-primary bg-surface-primary"
+             data-testid="gitlab-token-input"
+             onfocus="if(this.value==='••••••••') this.value=''">
+    </div>
+
+    <div class="flex items-center justify-between">
+      <%= f.submit "Save Token", class: "rounded bg-surface-header text-white text-sm px-3 py-1 hover:bg-surface-header/80 cursor-pointer" %>
+      <% if account.gitlab_username.present? %>
+        <span class="text-xs text-text-secondary" data-testid="gitlab-username">Connected as <strong><%= account.gitlab_username %></strong></span>
+      <% end %>
+    </div>
+  <% end %>
+
+  <p class="mt-2 text-xs text-text-muted">Needs <code>read_api</code> scope (or <code>api</code> for future webhook support).</p>
+</div>

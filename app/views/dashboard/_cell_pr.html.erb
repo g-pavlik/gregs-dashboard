@@ -1,8 +1,9 @@
 <%= work_item_cell(item, "pr", class: "#{local_assigns.fetch(:row_py, 'py-2')} pr-4") do %>
   <% item.branches.for_display.each do |branch| %>
     <div class="<%= 'mb-1' unless branch == item.branches.for_display.last %>">
-      <% if local_assigns[:github_repo].present? %>
-        <a href="https://github.com/<%= github_repo %>/pull/<%= branch.gh_pr_number %>" target="_blank" rel="noopener" class="<%= pr_state_class(branch) %> hover:underline" data-testid="pr-link">
+      <% pr_url = forge_pr_url(item, branch) %>
+      <% if pr_url %>
+        <a href="<%= pr_url %>" target="_blank" rel="noopener" class="<%= pr_state_class(branch) %> hover:underline" data-testid="pr-link">
           #<%= branch.gh_pr_number %>
         </a>
       <% else %>

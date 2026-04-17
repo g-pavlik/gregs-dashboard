@@ -85,8 +85,14 @@
       <div data-controller="project-visibility">
         <%= render Settings::ProjectListComponent.new(projects: @account&.projects&.order(:github_repo) || []) %>
       </div>
-      <hr class="my-6 border-border-muted">
-      <%= render "settings/github_token", account: @account %>
+      <% if @account&.github_token.present? || @account&.projects&.exists?(forge: "github") %>
+        <hr class="my-6 border-border-muted">
+        <%= render "settings/github_token", account: @account %>
+      <% end %>
+      <% if @account&.gitlab_token.present? || @account&.projects&.exists?(forge: "gitlab") %>
+        <hr class="my-6 border-border-muted">
+        <%= render "settings/gitlab_token", account: @account %>
+      <% end %>
       <hr class="my-6 border-border-muted">
       <%= render "api_tokens/token_section", account: @account %>
     <% end %>
