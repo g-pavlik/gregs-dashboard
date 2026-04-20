@@ -95,6 +95,8 @@
       <% end %>
       <hr class="my-6 border-border-muted">
       <%= render "api_tokens/token_section", account: @account %>
+      <hr class="my-6 border-border-muted">
+      <%= link_to "Help &amp; Assumptions".html_safe, help_path, class: "text-sm text-text-secondary hover:text-text-primary" %>
     <% end %>
   </body>
 </html>

@@ -27,6 +27,7 @@ Rails.application.routes.draw do
   resource :gitlab_token, only: :update
   resources :unranked_items, only: :index
   resources :hook_events, only: :index
+  get "/help", to: "help#show", as: :help
   post "/h/:token", to: "hooks#receive", as: :hook
   post "/webhooks/github/:project_id", to: "github_webhooks#receive", as: :github_webhook
 end

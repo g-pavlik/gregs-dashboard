@@ -47,4 +47,9 @@ Rails.application.configure do
 
   # Raise error when a before_action's only/except options reference missing actions.
   config.action_controller.raise_on_missing_callback_actions = true
+
+  # Keep the default :test queue adapter for assert_enqueued_with compatibility.
+  # WorkItemSyncJob.pending? still works — it queries solid_queue_jobs which
+  # stays empty in tests (nothing inserts there under the :test adapter).
+  config.solid_queue.connects_to = { database: { writing: :queue } }
 end

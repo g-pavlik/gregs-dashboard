@@ -1,0 +1,126 @@
+<div class="mt-6 max-w-3xl">
+  <h2 class="text-lg font-semibold text-text-heading">Help &amp; Assumptions</h2>
+  <p class="mt-1 text-sm text-text-secondary">
+    The dashboard makes opinionated choices about how to interpret your branches, PRs, and tmux sessions.
+    This page documents those choices so nothing surprises you.
+  </p>
+
+  <div class="mt-6 space-y-3">
+    <%= render "help/section", title: "How work items are created" do %>
+      <ul class="space-y-2 text-sm text-text-primary list-disc pl-5">
+        <li>When a PR or MR is opened, a work item is created automatically. Its title comes from the PR/MR title.</li>
+        <li>
+          When a tmux session opens a worktree on a new branch (not <code>main</code>), a work item is created from the branch name.
+          Titles are derived by stripping a leading <code>&lt;number&gt;-</code> prefix and title-casing the rest:
+          <code>123-fix-login</code> &rarr; <em>"Fix Login"</em>.
+        </li>
+        <li>
+          A branch whose name starts with digits followed by a hyphen (<code>123-anything</code>) is assumed to reference issue <code>#123</code>.
+          If that issue exists on the forge and is assigned to you, the work item gets linked automatically.
+        </li>
+        <li>Each branch belongs to exactly one work item. The same branch name cannot appear on two items in the same project.</li>
+        <li>A single work item can have multiple branches. Display priority: open PR/MR first, then most-recently-updated merged PR/MR, then anything else.</li>
+      </ul>
+    <% end %>
+
+    <%= render "help/section", title: "How stacks work" do %>
+      <ul class="space-y-2 text-sm text-text-primary list-disc pl-5">
+        <li>
+          Stacks are detected automatically. If your PR/MR targets another work item's branch (not <code>main</code>),
+          the item becomes a child of that target.
+        </li>
+        <li>
+          Example: PR <em>A</em> targets <code>main</code>, PR <em>B</em> targets branch <em>A</em>.
+          Item <em>B</em> becomes a child of item <em>A</em> in the dashboard.
+        </li>
+        <li>
+          Stacks are re-evaluated on every sync. If a PR is re-targeted to <code>main</code>, its item becomes a root again.
+        </li>
+      </ul>
+    <% end %>
+
+    <%= render "help/section", title: "How priority and ranking work" do %>
+      <ul class="space-y-2 text-sm text-text-primary list-disc pl-5">
+        <li>
+          <strong>Importance score</strong> is computed from signals:
+          tmux session (+4), PR/MR (+3), worktree (+2), linked issue (+1), any branch (+1), merged PR (&minus;20).
+          It orders unranked items and is recomputed on every sync.
+        </li>
+        <li>
+          <strong>Auto-promotion:</strong> when a tmux session is active on a branch, that item is promoted to the ranked list automatically.
+        </li>
+        <li>
+          <strong>Sync cadence</strong> scales with priority. Rank #1 syncs every minute, #2 every 5 min, #3 every 9 min
+          (formula: <code>((position − 1) × 4 + 1) min</code>). Unranked items with active tmux sync every 5 min.
+        </li>
+        <li>
+          <strong>Within a stack:</strong> roots whose subtree has a tmux session float to the top. Internal order within the stack is preserved.
+        </li>
+      </ul>
+    <% end %>
+
+    <%= render "help/section", title: "How archival works" do %>
+      <ul class="space-y-2 text-sm text-text-primary list-disc pl-5">
+        <li>An item is archived automatically if <em>all</em> of the following hold:</li>
+        <li class="list-none">
+          <ul class="list-['—_'] pl-5 text-text-secondary">
+            <li>not manually ranked (no priority position)</li>
+            <li>no active worktree on any of its branches</li>
+            <li>no open issue linked</li>
+            <li>no open PR/MR on any of its branches</li>
+            <li>not a "bare branch" item (one with branches but no PR/issue metadata)</li>
+          </ul>
+        </li>
+        <li>Archival runs on every sync cycle.</li>
+        <li>Hook event history keeps the 20 most recent events per account; older ones are pruned hourly.</li>
+      </ul>
+    <% end %>
+
+    <%= render "help/section", title: "How forges connect" do %>
+      <ul class="space-y-2 text-sm text-text-primary list-disc pl-5">
+        <li>
+          <strong>GitHub:</strong> paste a Personal Access Token with <code>repo</code> scope (classic) or
+          read-only Pull requests / Issues / Checks (fine-grained) into Settings.
+          The dashboard polls open PRs, merged PRs, issues assigned to you, review decisions, review threads, and check runs.
+        </li>
+        <li>
+          <strong>GitLab:</strong> paste a PAT with <code>read_api</code> scope.
+          The dashboard polls opened MRs, merged MRs, issues assigned to you, approvals (mapped to "approved"),
+          the latest pipeline status per MR, and unresolved discussion threads.
+        </li>
+        <li>
+          Webhooks are optional. Without them, polling catches changes within one sync interval
+          (see cadence above).
+        </li>
+      </ul>
+    <% end %>
+
+    <%= render "help/section", title: "How hooks (gd-agent) work" do %>
+      <ul class="space-y-2 text-sm text-text-primary list-disc pl-5">
+        <li>
+          Projects are auto-created from hook payloads. Identity comes from the git remote URL
+          (parsed to <code>group/repo</code>); the forge is inferred from the remote host.
+        </li>
+        <li>
+          <strong>No remote, no project.</strong> Sessions or worktrees without a git remote are skipped — hook events
+          log <em>"git without remote is not supported"</em>.
+        </li>
+        <li>
+          The hook sends the tmux session's active pane directory, not the session's start path.
+          Switch panes in tmux and the dashboard tracks what you're actually looking at.
+        </li>
+        <li>
+          Branches named exactly <code><%= "main" %></code> (or your project's configured main branch) are ignored — they don't become work items.
+        </li>
+      </ul>
+    <% end %>
+
+    <%= render "help/section", title: "PR body closing keywords" do %>
+      <p class="text-sm text-text-primary">
+        When a PR body contains <code>closes #123</code>, <code>fixes #456</code>, or <code>resolves #789</code>
+        (case-insensitive), the dashboard links the first referenced issue to the PR's work item.
+        Currently this parsing runs on GitHub webhook payloads only.
+      </p>
+    <% end %>
+  </div>
+</div>

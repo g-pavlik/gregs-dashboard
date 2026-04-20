@@ -1,4 +1,19 @@
 class WorkItemSyncJob < ApplicationJob
+  # Schedule with dedup: no-op if another job for this item is already
+  # pending (scheduled, ready, or claimed) in SolidQueue.
+  def self.enqueue_for(item, wait:)
+    return false if pending?(item.id)
+    set(wait: wait).perform_later(item.id)
+    true
+  end
+
+  def self.pending?(work_item_id)
+    SolidQueue::Job
+      .where(class_name: name, finished_at: nil)
+      .where("json_extract(arguments, '$.arguments[0]') = ?", work_item_id)
+      .exists?
+  end
+
   def perform(work_item_id)
     item = WorkItem.includes(:branches).find_by(id: work_item_id)
     return if item.nil? || item.archived?
@@ -66,7 +81,7 @@ class WorkItemSyncJob < ApplicationJob
     item.reload
     return if item.archived? || item.priority_position.nil?
 
-    self.class.set(wait: item.sync_interval).perform_later(item.id)
+    self.class.enqueue_for(item, wait: item.sync_interval)
   end
 
   def derive_checks(rollup)

@@ -60,12 +60,12 @@ class SyncAllJob < ApplicationJob
 
   def schedule_item_syncs(project)
     project.work_items.active.ranked.each do |item|
-      WorkItemSyncJob.set(wait: item.sync_interval).perform_later(item.id)
+      WorkItemSyncJob.enqueue_for(item, wait: item.sync_interval)
     end
 
     tmux_item_ids = project.work_item_branches.where.not(tmux_session: nil).select(:work_item_id)
     project.work_items.active.unranked.where(id: tmux_item_ids).each do |item|
-      WorkItemSyncJob.set(wait: 5.minutes).perform_later(item.id)
+      WorkItemSyncJob.enqueue_for(item, wait: 5.minutes)
     end
   end
 

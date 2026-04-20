@@ -1,0 +1,9 @@
+<details class="group rounded border border-border-muted bg-surface-primary">
+  <summary class="cursor-pointer select-none px-4 py-3 text-sm font-medium text-text-primary hover:bg-border-muted/30 flex items-center justify-between">
+    <span><%= title %></span>
+    <span class="text-text-muted group-open:rotate-90 transition-transform">›</span>
+  </summary>
+  <div class="border-t border-border-muted px-4 py-3">
+    <%= yield %>
+  </div>
+</details>
