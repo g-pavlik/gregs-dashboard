@@ -105,12 +105,14 @@ gather_tmux_data() {
   if [ -n "$RAW_SESSIONS" ]; then
     # Filter to active pane of active window per session (both flags = 1)
     echo "$RAW_SESSIONS" | grep ':1:1$' | while IFS=: read -r session_name pane_path _wactive _pactive; do
-      # Try to resolve the git branch, remote, and repo root at the active pane's directory
-      session_branch=$(git -C "$pane_path" branch --show-current 2>/dev/null) || true
-      session_remote=$(git -C "$pane_path" remote get-url origin 2>/dev/null) || true
+      # Try to resolve the git branch, remote, and repo root at the active pane's directory.
+      # env -u GIT_DIR/GIT_WORK_TREE: when called from a git hook these are exported
+      # (GIT_DIR=.git), which would force discovery to $pane_path/.git and break it.
+      session_branch=$(env -u GIT_DIR -u GIT_WORK_TREE git -C "$pane_path" branch --show-current 2>/dev/null) || true
+      session_remote=$(env -u GIT_DIR -u GIT_WORK_TREE git -C "$pane_path" remote get-url origin 2>/dev/null) || true
 
       # Resolve repo root (handles worktrees where pane_path != repo root)
-      session_common_dir=$(git -C "$pane_path" rev-parse --git-common-dir 2>/dev/null) || true
+      session_common_dir=$(env -u GIT_DIR -u GIT_WORK_TREE git -C "$pane_path" rev-parse --git-common-dir 2>/dev/null) || true
       if [ -n "$session_common_dir" ]; then
         session_repo_path=$(cd "$pane_path/$session_common_dir/.." && pwd 2>/dev/null) || true
       else
