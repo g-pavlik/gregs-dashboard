@@ -97,7 +97,10 @@
       "Bash(fly ssh:*)",
       "Bash(fly machine:*)",
       "Bash(fly deploy:*)",
-      "Bash(fly status:*)"
+      "Bash(fly status:*)",
+      "Bash(/work/gregs-project-dashboard/bin/gd-agent *)",
+      "Bash(pkill -9 -f \"nix develop\")",
+      "Bash(pkill -9 -f \"nix-build\")"
     ]
   }
 }
