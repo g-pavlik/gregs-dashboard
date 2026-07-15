@@ -35,6 +35,7 @@ module TestAccountHelper
   def login_as(account = nil)
     account ||= current_account
     OmniAuth.config.mock_auth[:github] = OmniAuth::AuthHash.new(
+      provider: "github",
       uid: account.github_uid || TEST_GITHUB_UID,
       info: { nickname: account.github_username || TEST_GITHUB_USERNAME, image: nil },
       credentials: { token: "fake" }

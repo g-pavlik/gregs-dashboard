@@ -9,9 +9,15 @@
       </div>
     <% end %>
 
-    <%= button_to "/auth/github", method: :post, class: "inline-flex items-center gap-2 rounded bg-surface-header text-white px-4 py-2 hover:bg-surface-header/80 cursor-pointer" do %>
-      <%= render "shared/icon_octocat" %>
-      <span>Sign in with GitHub</span>
-    <% end %>
+    <div class="flex flex-col items-center gap-3">
+      <%= button_to "/auth/github", method: :post, class: "inline-flex items-center gap-2 rounded bg-surface-header text-white px-4 py-2 hover:bg-surface-header/80 cursor-pointer" do %>
+        <%= render "shared/icon_octocat" %>
+        <span>Sign in with GitHub</span>
+      <% end %>
+
+      <%= button_to "/auth/gitlab", method: :post, class: "inline-flex items-center gap-2 rounded bg-surface-header text-white px-4 py-2 hover:bg-surface-header/80 cursor-pointer" do %>
+        <span>Sign in with GitLab</span>
+      <% end %>
+    </div>
   </div>
 </div>

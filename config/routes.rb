@@ -12,6 +12,7 @@ Rails.application.routes.draw do
   root "dashboard#index"
   get "/login", to: "sessions#new", as: :login
   get "/auth/github/callback", to: "sessions#create"
+  get "/auth/gitlab/callback", to: "sessions#create"
   get "/auth/failure", to: "sessions#failure"
   delete "/logout", to: "sessions#destroy"
   resource :project_settings, only: :update
