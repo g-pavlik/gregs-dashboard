@@ -200,6 +200,13 @@ export default class extends Controller {
   #moveToUnprioritized(row) {
     const tbody = row.closest("tbody")
     const unprioritizedTable = this.element.querySelector("[data-testid='unprioritized-table']")
+    // ponytail: table missing when unprioritized section is empty or lazy frame not loaded — skip animation, reload frame
+    if (!unprioritizedTable) {
+      tbody.remove()
+      this.#persistOrder()
+      document.getElementById("unranked_items")?.reload()
+      return
+    }
     const rows = Array.from(tbody.rows)
     this.#animate(rows, () => {
       tbody.removeAttribute("data-sortable-target")
