@@ -292,6 +292,51 @@ class SyncAllJobTest < ActiveSupport::TestCase
     assert_equal 4, item3.reload.priority_position  # was 3, no tmux
   end
 
+  test "rank_stacks sinks merged-only roots below live roots" do
+    main_branch = @project.main_branch
+    merged_parent = create_work_item_with_branch(
+      project: @project, branch_name: "parent-merged",
+      title: "Merged Parent", gh_pr_base_branch: main_branch, gh_pr_state: "merged",
+      priority_position: 1
+    )
+    former_child = create_work_item_with_branch(
+      project: @project, branch_name: "former-child",
+      title: "Former Child", gh_pr_base_branch: main_branch, gh_pr_state: "open",
+      priority_position: 2
+    )
+
+    @job.perform(@project)
+
+    assert_equal 1, former_child.reload.priority_position
+    assert_equal 2, merged_parent.reload.priority_position
+  end
+
+  test "rank_stacks does not sink merged root that still has live children" do
+    main_branch = @project.main_branch
+    merged_root = create_work_item_with_branch(
+      project: @project, branch_name: "merged-root",
+      title: "Merged Root", gh_pr_base_branch: main_branch, gh_pr_state: "merged",
+      priority_position: 1
+    )
+    live_child = create_work_item_with_branch(
+      project: @project, branch_name: "live-child",
+      title: "Live Child", gh_pr_base_branch: "merged-root", gh_pr_state: "open",
+      priority_position: 2, parent: merged_root
+    )
+    other_live = create_work_item_with_branch(
+      project: @project, branch_name: "other-live",
+      title: "Other Live", gh_pr_base_branch: main_branch, gh_pr_state: "open",
+      priority_position: 3
+    )
+
+    @job.perform(@project)
+
+    # Merged root keeps the top because its subtree still has a live child.
+    assert_equal 1, merged_root.reload.priority_position
+    assert_equal 2, live_child.reload.priority_position
+    assert_equal 3, other_live.reload.priority_position
+  end
+
   test "rank_stacks preserves order among items with same tmux status" do
     item1 = create_work_item_with_branch(
       project: @project, branch_name: "tmux-a",
