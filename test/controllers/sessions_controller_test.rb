@@ -3,15 +3,15 @@ require "test_helper"
 class SessionsControllerTest < ActionDispatch::IntegrationTest
   setup do
     OmniAuth.config.test_mode = true
-    # Disable dev bypass so we test real OAuth flow
-    @original_bypass = ApplicationController.instance_method(:dev_bypass?)
-    ApplicationController.define_method(:dev_bypass?) { false }
+    # Disable login bypass so we test real OAuth flow
+    @original_bypass = ApplicationController.instance_method(:login_bypass?)
+    ApplicationController.define_method(:login_bypass?) { false }
   end
 
   teardown do
     OmniAuth.config.mock_auth[:github] = nil
     OmniAuth.config.mock_auth[:gitlab] = nil
-    ApplicationController.define_method(:dev_bypass?, @original_bypass)
+    ApplicationController.define_method(:login_bypass?, @original_bypass)
   end
 
   test "creates account and logs in for allowed user" do
@@ -137,5 +137,19 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
       info: { nickname: nickname, image: image },
       credentials: { token: "fake" }
     )
+  end
+end
+
+class LoginBypassTest < ActiveSupport::TestCase
+  test "GD_LOCAL bypasses login even in production" do
+    controller = ApplicationController.new
+    Rails.env.singleton_class.define_method(:production?) { true }
+
+    assert_not controller.send(:login_bypass?)
+    ENV["GD_LOCAL"] = "1"
+    assert controller.send(:login_bypass?)
+  ensure
+    Rails.env.singleton_class.remove_method(:production?)
+    ENV.delete("GD_LOCAL")
   end
 end

@@ -14,8 +14,8 @@ class ApplicationController < ActionController::Base
   def set_account
     @account = Account.find_by(id: session[:account_id])
 
-    # Dev fallback: auto-login when OAuth not configured
-    if @account.nil? && dev_bypass?
+    # Auto-login: dev without OAuth configured, or GD_LOCAL production (see production.rb)
+    if @account.nil? && login_bypass?
       @account = Account.first_or_create!
       session[:account_id] = @account.id
     end
@@ -39,7 +39,9 @@ class ApplicationController < ActionController::Base
     @account.work_items.where(project_id: @visible_project_ids)
   end
 
-  def dev_bypass?
-    !Rails.env.production? && Rails.application.credentials.dig(:github, :client_id).blank?
+  def login_bypass?
+    # GD_LOCAL: single-user localhost deploy — server binds 127.0.0.1, no TLS, no login
+    ENV["GD_LOCAL"].present? ||
+      (!Rails.env.production? && Rails.application.credentials.dig(:github, :client_id).blank?)
   end
 end
