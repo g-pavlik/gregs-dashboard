@@ -14,7 +14,7 @@ export default class extends Controller {
 
   #updateHref() {
     const since = new Date(Date.now() - 7 * 86400000).toISOString().slice(0, 10)
-    this.element.href = `https://github.com/${this.repoValue}/pulls?q=is%3Apr+is%3Amerged+assignee%3A%40me+merged%3A%3E${since}+sort%3Aupdated-desc`
+    this.element.href = `https://github.com/${this.repoValue}/pulls?q=is%3Apr+is%3Amerged+assignee%3A%40me+merged%3A%3E%3D${since}+sort%3Aupdated-desc`
   }
 
   #scheduleNextUpdate() {
