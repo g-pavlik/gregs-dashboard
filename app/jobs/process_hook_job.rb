@@ -47,6 +47,11 @@ class ProcessHookJob < ApplicationJob
       projects_processed << project
     end
 
+    # Re-rank immediately so a stopped session's item slots in right after
+    # the tmux-active group (or drops out entirely if nuked) in this broadcast,
+    # instead of waiting for the next SyncAllJob.
+    WorkItem.rank_stacks!(account) if projects_processed.any?
+
     Turbo::StreamsChannel.broadcast_refresh_to(account)
 
     @actions << "Synced #{sessions.size} sessions across #{projects_processed.size} projects" if @actions.empty?

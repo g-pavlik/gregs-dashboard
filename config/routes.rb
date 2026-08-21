@@ -22,7 +22,10 @@ Rails.application.routes.draw do
     resource :order, only: :update
   end
 
-  resources :work_items, only: :update
+  resources :work_items, only: :update do
+    member { post :soft_deprioritize }
+    collection { post :soft_deprioritize }
+  end
   resources :api_tokens, only: [ :create, :destroy ]
   resource :github_token, only: :update
   resource :gitlab_token, only: :update

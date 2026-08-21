@@ -70,45 +70,7 @@ class SyncAllJob < ApplicationJob
   end
 
   def rank_stacks(project)
-    ranked_roots = project.account.work_items.active.ranked.roots.order(:priority_position).includes(:branches).to_a
-
-    # Stable partition: roots with tmux sessions first, then without
-    with_tmux, without_tmux = ranked_roots.partition { |root| subtree_has_tmux?(root) }
-    sorted_roots = with_tmux + without_tmux
-
-    # Sink fully-resolved subtrees (every item merged/closed) so live children
-    # of a freshly-merged top item bubble up into its slot.
-    live_roots, done_roots = sorted_roots.partition { |root| subtree_has_live_work?(root) }
-    sorted_roots = live_roots + done_roots
-
-    # Build the full ordered list: for each root, insert its descendants
-    ordered = []
-    sorted_roots.each do |root|
-      ordered.concat(subtree_in_order(root))
-    end
-
-    ordered.each_with_index do |item, idx|
-      next if item.priority_position == idx + 1
-      item.update_column(:priority_position, idx + 1)
-    end
-  end
-
-  def subtree_has_tmux?(item)
-    return true if item.branches.any? { |b| b.tmux_session.present? }
-    item.children.includes(:branches).any? { |child| subtree_has_tmux?(child) }
-  end
-
-  def subtree_has_live_work?(item)
-    return true unless item.status_key.in?(%w[merged closed])
-    item.children.includes(:branches).any? { |child| subtree_has_live_work?(child) }
-  end
-
-  def subtree_in_order(item)
-    result = [item]
-    item.children.includes(:branches).each do |child|
-      result.concat(subtree_in_order(child))
-    end
-    result
+    WorkItem.rank_stacks!(project.account)
   end
 
   def schedule_prune_hook_events

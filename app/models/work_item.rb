@@ -50,6 +50,40 @@ class WorkItem < ApplicationRecord
     scope.includes(:branches).find_each(&:refresh_importance_score!)
   end
 
+  # Reorder all ranked roots for an account: tmux-active work first, then
+  # live work, with fully-resolved subtrees (every item merged/closed) sunk
+  # to the bottom so live children of a freshly-merged top item bubble up.
+  # Children always follow their parent.
+  def self.rank_stacks!(account)
+    ranked_roots = account.work_items.active.ranked.roots.order(:priority_position).includes(:branches).to_a
+
+    # Stable partition: roots with tmux sessions first, then without
+    with_tmux, without_tmux = ranked_roots.partition { |root| subtree_has_tmux?(root) }
+    live_roots, done_roots = (with_tmux + without_tmux).partition { |root| subtree_has_live_work?(root) }
+
+    ordered = (live_roots + done_roots).flat_map { |root| subtree_in_order(root) }
+    ordered.each_with_index do |item, idx|
+      next if item.priority_position == idx + 1
+      item.update_column(:priority_position, idx + 1)
+    end
+  end
+
+  def self.subtree_has_tmux?(item)
+    return true if item.branches.any? { |b| b.tmux_session.present? }
+    item.children.includes(:branches).any? { |child| subtree_has_tmux?(child) }
+  end
+
+  def self.subtree_has_live_work?(item)
+    return true unless item.status_key.in?(%w[merged closed])
+    item.children.includes(:branches).any? { |child| subtree_has_live_work?(child) }
+  end
+
+  def self.subtree_in_order(item)
+    [item] + item.children.includes(:branches).flat_map { |child| subtree_in_order(child) }
+  end
+
+  private_class_method :subtree_has_tmux?, :subtree_has_live_work?, :subtree_in_order
+
   def sync_interval
     return 5.minutes if priority_position.nil?
     ((priority_position - 1) * 4 + 1).minutes

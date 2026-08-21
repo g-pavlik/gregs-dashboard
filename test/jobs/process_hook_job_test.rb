@@ -114,6 +114,21 @@ class ProcessHookJobTest < ActiveSupport::TestCase
     assert_equal "ok", HookEvent.last.status
   end
 
+  test "tmux: re-ranks immediately so stopped item slots after tmux-active items" do
+    stopped = @project.work_items.create!(title: "Stopped", priority_position: 1)
+    stopped.branches.create!(project: @project, branch_name: "stopped-feat", worktree_path: "/work/a", tmux_session: "dead-sess")
+    active = @project.work_items.create!(title: "Active", priority_position: 2)
+    active.branches.create!(project: @project, branch_name: "active-feat", worktree_path: "/work/b", tmux_session: "live-sess")
+
+    @job.perform(@account.id, "tmux", {
+      "sessions" => [{ "name" => "live-sess", "path" => "/work/b", "branch" => "active-feat", "remote" => REMOTE }],
+      "_ip" => "127.0.0.1"
+    }, "127.0.0.1")
+
+    assert_equal 1, active.reload.priority_position
+    assert_equal 2, stopped.reload.priority_position
+  end
+
   # ─── Git ───────────────────────────────────────────────────────────
 
   test "git: creates work item for new branch" do
